@@ -1,0 +1,93 @@
+{
+  "project": {
+    "name": "Hypothetical 100 MWac solar PV, California (CAISO SP15)",
+    "mwac": 100,
+    "ilr": 1.3,
+    "fcYear": 2027,
+    "constructionQuarters": 4,
+    "delayQuarters": 0,
+    "operatingYears": 30
+  },
+  "technical": {
+    "capacityFactorP50": 0.3,
+    "quarterlyShape": [
+      0.2,
+      0.3,
+      0.3,
+      0.2
+    ],
+    "degradation": 0.007,
+    "availabilityLoss": 0.01,
+    "curtailment": 0.02,
+    "sigma": 0.06,
+    "productionCase": "P50",
+    "generationMultiplier": 1.0
+  },
+  "capex": {
+    "costPerWac": 1.77,
+    "devSoftPct": 0.05,
+    "spendProfile": [
+      0.15,
+      0.3,
+      0.35,
+      0.2
+    ],
+    "overrunPct": 0.0
+  },
+  "opex": {
+    "omPerKwYr": 11,
+    "propertyTaxRate": 0.011,
+    "assessedResidualPct": 0.2,
+    "landAcres": 600,
+    "landLeasePerAcreYr": 1000,
+    "insurancePctOfHard": 0.003,
+    "assetMgmtPerYr": 300000,
+    "inflation": 0.025,
+    "opexMultiplier": 1.0,
+    "inverterReplacementYear": 15,
+    "inverterCostPerWac": 0.05,
+    "receivableQuarterFraction": 0.3333333333333333,
+    "payableQuarterFraction": 0.3333333333333333
+  },
+  "revenue": {
+    "ppaPrice": 61,
+    "ppaEscalator": 0.0,
+    "ppaTermYears": 15,
+    "contractedShare": 1.0,
+    "merchantPriceBase": 39,
+    "merchantBaseYear": 2025,
+    "merchantEscalator": 0.02,
+    "captureFactor": 0.7,
+    "merchantMultiplier": 1.0,
+    "raPerKwMonth": 0.0
+  },
+  "financing": {
+    "allEquity": false,
+    "baseRate": 0.041,
+    "margin": 0.0175,
+    "rateShift": 0.0,
+    "tenorYears": 18,
+    "dscrContracted": 1.3,
+    "dscrMerchant": 1.75,
+    "gearingCap": 0.8,
+    "upfrontFeePct": 0.02,
+    "dsraQuarters": 2,
+    "lockupDscr": 1.1,
+    "defaultDscr": 1.05
+  },
+  "tax": {
+    "federalRate": 0.21,
+    "stateRate": 0.0884,
+    "creditMode": "ITC",
+    "itcRate": 0.3,
+    "itcEligiblePct": 0.95,
+    "itcTransferPrice": 0.92,
+    "bonusDepreciation": false,
+    "nonEligibleLifeYears": 15,
+    "lossUse": "sponsor"
+  },
+  "valuation": {
+    "equityHurdle": 0.09,
+    "projectDiscountRate": 0.07
+  }
+}
