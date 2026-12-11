@@ -82,8 +82,8 @@ Debt size depends on interest during construction (IDC), the up-front fee and th
 
 | Command | What runs |
 |---|---|
-| `npm test` | `src/engine/model.test.ts`: 21 Vitest tests |
-| `npm run validate` | `scripts/export-results.ts` writes `validation/ts_results.json` for 9 scenarios. Then `validation/test_model.py` checks each result against the independent NumPy rebuild in `validation/re_model.py` (208 assertions, tolerance 0.01%). |
+| `npm test` | `src/engine/model.test.ts`: 24 Vitest tests |
+| `npm run validate` | `scripts/export-results.ts` writes `validation/ts_results.json` for 12 scenarios. Then `validation/test_model.py` checks each result against the independent NumPy rebuild in `validation/re_model.py` (277 assertions, tolerance 0.01%). |
 
 GitHub Actions runs both on every push to `main` and deploys only if they pass.
 

@@ -10,9 +10,42 @@ export interface Scenario {
   apply: Override;
 }
 
+/** Best-case deal terms, each at the favourable end of a cited public range (see Sources). */
+function bestDeal(i: Inputs) {
+  i.revenue.ppaTermYears = Math.max(i.revenue.ppaTermYears, 20); // LBNL: 75% of PPAs run 20-25 years
+  i.technical.capacityFactorP50 = Math.max(i.technical.capacityFactorP50, 0.33); // LBNL sunniest-region average; NREL ATB Class 1-2
+  i.capex.costPerWac = Math.min(i.capex.costPerWac, 1.69); // LBNL 2025 capacity-weighted mean
+  i.tax.bonusDepreciation = true; // 100% bonus restored for property acquired after Jan 19, 2025
+}
+
 /** Named scenarios. Each starts from the user's current inputs and changes only what it lists. */
 export const SCENARIOS: Scenario[] = [
   { id: 'base', label: 'Base case', description: 'Current assumptions', apply: () => {} },
+  {
+    id: 'pre-2027',
+    label: 'Pre-2027 build',
+    description: 'Built in 2026, so California\'s solar property-tax exclusion (R&TC s.73) still applies',
+    apply: (i) => {
+      i.project.fcYear -= 1;
+      i.opex.propertyTaxRate = 0;
+    },
+  },
+  {
+    id: 'best-post',
+    label: 'Best, post-2027',
+    description: 'Strong California deal: 20-yr PPA, 33% CF, 1.69 USD/Wac CAPEX, 100% bonus depreciation; property tax paid',
+    apply: (i) => bestDeal(i),
+  },
+  {
+    id: 'best-pre',
+    label: 'Best, pre-2027',
+    description: 'Strong California deal built in 2026, keeping the property-tax exclusion',
+    apply: (i) => {
+      bestDeal(i);
+      i.project.fcYear -= 1;
+      i.opex.propertyTaxRate = 0;
+    },
+  },
   {
     id: 'upside',
     label: 'Upside',

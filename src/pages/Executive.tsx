@@ -108,11 +108,12 @@ export default function Executive() {
         </Card>
         <Card title="Scenario comparison" sub="Equity IRR by scenario, against the hurdle">
           <Chart
+            className="chart tall"
             label="Equity IRR by scenario"
             option={{
               legend: { show: false },
               tooltip: { trigger: 'axis', valueFormatter: (v) => `${Number(v).toFixed(1)}%` },
-              grid: { left: 8, right: 56, top: 26, bottom: 8, containLabel: true },
+              grid: { left: 20, right: 56, top: 26, bottom: 8, containLabel: true },
               yAxis: catAxis(scen.map((s) => s.scenario.label).reverse()),
               xAxis: valueAxis((v) => `${v}%`),
               series: [

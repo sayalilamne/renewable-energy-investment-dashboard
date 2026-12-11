@@ -382,7 +382,7 @@ function Risk({ i }: P) {
         <Card title="What moves equity IRR most" sub={`One input at a time, from ${pct(base)} in the current case (percentage points)`} className="span2">
           <Chart className="chart tall" label="Tornado chart of equity IRR sensitivities" option={{
             tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: (ps: any) => { const b = bars[bars.length - 1 - ps[0].dataIndex]; return `${b.label}<br/>${b.lowLabel}: ${pct(b.low)}<br/>${b.highLabel}: ${pct(b.high)}`; } },
-            grid: { left: 8, right: 24, top: 30, bottom: 8, containLabel: true },
+            grid: { left: 24, right: 24, top: 30, bottom: 8, containLabel: true },
             yAxis: catAxis([...bars].reverse().map((b) => `${b.label}  (${b.lowLabel} / ${b.highLabel})`)),
             xAxis: valueAxis((v) => `${v > 0 ? '+' : ''}${v}`),
             series: [
@@ -419,7 +419,7 @@ function Risk({ i }: P) {
             </tbody>
           </table>
         </Card>
-        <Card title="Scenario comparison" sub="Base, upside, downside, no tax credit and P50 vs P90/P99 energy" className="span2">
+        <Card title="Scenario comparison" sub="Base (post-2027), pre-2027 build, best cases, upside, downside, no tax credit and P90/P99 energy" className="span2">
           <div style={{ overflowX: 'auto' }}>
             <table className="tbl">
               <thead><tr><th>Scenario</th><th>What changes</th><th className="num">Equity IRR</th><th className="num">vs hurdle</th><th className="num">NPV / equity</th><th className="num">Debt</th><th className="num">Min DSCR</th><th className="num">Project IRR</th></tr></thead>

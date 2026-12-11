@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, CheckCircle2, LayoutDashboard, Library, LineChart, SlidersHorizontal, Sun, Users, XCircle } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, CheckCircle2, ChevronDown, LayoutDashboard, Library, LineChart, SlidersHorizontal, Sun, Users, XCircle } from 'lucide-react';
 import { useStore, type AnalysisTab, type PageId } from '../state/store';
 import { SCENARIOS } from '../engine';
 import { ROLES } from '../data/roles';
-import { Segmented } from './ui';
 
 export const STOPS: { id: PageId; label: string; icon: typeof Users; sub: string }[] = [
   { id: 'perspective', label: 'Perspective', icon: Users, sub: 'Choose whose view you want' },
@@ -85,7 +84,15 @@ export function TopBar() {
       </div>
       <div className="spacer" />
       {page !== 'perspective' && page !== 'sources' && page !== 'methodology' && (
-        <Segmented label="Scenario" value={scenarioId} onChange={setScenarioId} options={SCENARIOS.map((s) => ({ id: s.id, label: s.label.replace(' generation', '').replace('Base case', 'Base') }))} />
+        <label className="scen-select" title={SCENARIOS.find((s) => s.id === scenarioId)?.description}>
+          <span>Scenario</span>
+          <select value={scenarioId} onChange={(e) => setScenarioId(e.target.value)} aria-label="Scenario">
+            {SCENARIOS.map((s) => (
+              <option key={s.id} value={s.id}>{s.label}</option>
+            ))}
+          </select>
+          <ChevronDown size={13} />
+        </label>
       )}
       {r && (
         <button className="role-pill" onClick={() => go('perspective')} title="Change perspective">

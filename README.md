@@ -61,8 +61,8 @@ Full engine reference: [docs/ENGINE.md](docs/ENGINE.md).
 The model is checked three independent ways:
 
 1. **In-engine checks (11)**, run live and shown as a badge in the top bar: sources equal uses, the balance sheet balances, the debt roll-forward ties, CFADS reconciles, DSCR meets target, there is no negative principal, the cash-flow waterfall closes, and the IRR reproduces its NPV of zero.
-2. **Unit tests (Vitest, 21):** finance maths, P-value ordering, scenario direction, sculpting, leverage behaviour.
-3. **Independent Python rebuild (pytest, 208 assertions across 9 scenarios):** written separately from the TypeScript engine, it must match every headline metric and quarterly series to within 0.01%. A planted error was used to confirm the suite catches mistakes.
+2. **Unit tests (Vitest, 24):** finance maths, P-value ordering, scenario direction, sculpting, leverage behaviour.
+3. **Independent Python rebuild (pytest, 277 assertions across 12 scenarios):** written separately from the TypeScript engine, it must match every headline metric and quarterly series to within 0.01%. A planted error was used to confirm the suite catches mistakes.
 
 A separate Excel version of the model, with live formulas, was also built and reconciled to the engine. It is not published here; it is available on request.
 
