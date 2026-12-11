@@ -106,3 +106,45 @@ export function irrHeatmap(base: Inputs, ppaSteps = [-0.2, -0.1, 0, 0.1, 0.2, 0.
     ),
   );
 }
+
+export interface Lever {
+  id: string;
+  label: string;
+  description: string;
+  value: string;
+  equityIrr: number | null;
+}
+
+function solve(f: (x: number) => number, lo: number, hi: number): number | null {
+  let flo = f(lo);
+  const fhi = f(hi);
+  if (flo * fhi > 0) return null;
+  for (let n = 0; n < 40; n++) {
+    const mid = (lo + hi) / 2;
+    const fm = f(mid);
+    if (flo * fm <= 0) hi = mid;
+    else {
+      lo = mid;
+      flo = fm;
+    }
+    if (hi - lo < 1e-4) break;
+  }
+  return (lo + hi) / 2;
+}
+
+/** "What it takes to win": the size of each single change that lifts equity IRR to the hurdle, plus structural what-ifs. */
+export function winLevers(base: Inputs, breakevenPpa: number | null): Lever[] {
+  const hurdle = base.valuation.equityHurdle;
+  const irrWith = (f: Override) => quickMetrics(applyOverride(base, f)).equityIrr;
+  const gap = (f: Override) => (irrWith(f) ?? -1) - hurdle;
+  const capexCut = solve((x) => gap((i) => { i.capex.overrunPct = base.capex.overrunPct + x; }), -0.7, 0.5);
+  const cfNeeded = solve((x) => gap((i) => { i.technical.generationMultiplier = x; }), 0.5, 2);
+  const levers: Lever[] = [
+    { id: 'ppa', label: 'Higher PPA price', description: 'Contract price that gives exactly the hurdle return', value: breakevenPpa === null ? 'n/a' : `$${breakevenPpa.toFixed(1)}/MWh`, equityIrr: hurdle },
+    { id: 'capex', label: 'Lower CAPEX', description: 'Installed cost that gives exactly the hurdle return', value: capexCut === null ? 'n/a' : `$${(base.capex.costPerWac * (1 + base.capex.overrunPct + capexCut)).toFixed(2)}/Wac`, equityIrr: hurdle },
+    { id: 'gen', label: 'More energy', description: 'Output uplift needed (better site, bifacial modules, less curtailment)', value: cfNeeded === null ? 'n/a' : `${cfNeeded >= 1 ? '+' : ''}${((cfNeeded - 1) * 100).toFixed(0)}%`, equityIrr: hurdle },
+    { id: 'ptax', label: 'Property-tax exclusion', description: 'If California\'s solar exclusion still applied (it ends Jan 1, 2027)', value: '', equityIrr: irrWith((i) => { i.opex.propertyTaxRate = 0; }) },
+    { id: 'noDebt', label: 'No project debt', description: 'Removes negative leverage when debt costs more than the project earns', value: '', equityIrr: irrWith((i) => { i.financing.allEquity = true; }) },
+  ];
+  return levers;
+}
