@@ -25,3 +25,4 @@ dist-ssr
 validation/__pycache__/
 *.xlsx
 private/
+scripts/build_workbook.py
