@@ -52,6 +52,8 @@ validation/      Independent Python (NumPy) rebuild of the model plus pytest cro
 scripts/         export-results.ts writes engine outputs for the Python cross-check
 ```
 
+Full engine reference: [docs/ENGINE.md](docs/ENGINE.md).
+
 **Stack:** React 19, TypeScript, Vite, Apache ECharts, Lucide icons, Inter. Python 3 with NumPy and pytest is used for validation only. GitHub Actions deploys to GitHub Pages.
 
 ## Validation
