@@ -23,6 +23,23 @@ An interactive project-finance model and dashboard for a hypothetical **100 MWac
 
 Navigation follows a fixed path, with arrows between each stop: **Perspective → Executive Summary → Assumptions → Methodology → Analysis → Sources & Citations**. A role selector (Developer, Investor, Lender, Asset Manager) reorders the headline KPIs for each audience.
 
+## Scenarios
+
+The base case is the honest post-2027 result. The other scenarios show what changes it.
+
+| Scenario | What changes | Equity IRR | vs 9% hurdle |
+|---|---|---|---|
+| Base case (post-2027) | Cited 2026 inputs; California property tax applies | 3.5% | −5.5 pp |
+| Pre-2027 build | Built in 2026, so the solar property-tax exclusion (R&TC s.73) applies | 6.0% | −3.0 pp |
+| Best case, post-2027 | 20-yr PPA, 33% capacity factor, 1.69 USD/Wac, 100% bonus depreciation | 9.7% | +0.7 pp |
+| Best case, pre-2027 | Best-case terms plus the property-tax exclusion | 14.8% | +5.8 pp |
+| Upside | CAPEX −10%, PPA +10%, merchant +15% | 8.8% | −0.2 pp |
+| Downside | CAPEX +10%, OPEX +10%, PPA −10%, merchant −20%, rates +100 bp | −2.0% | −11.0 pp |
+| No tax credit | Misses the ITC deadline | −0.3% | −9.3 pp |
+| P90 / P99 generation | One-year P90 / P99 energy | 1.9% / 0.5% | −7.1 / −8.5 pp |
+
+Each best-case lever sits at the favourable end of a published range: LBNL reports that 75% of PPAs run 20–25 years, that capacity factors average 33% in the sunniest regions, and a 1.69 USD/Wac capacity-weighted mean installed cost. NREL's ATB rates the best resource classes at 32.9–34.0%. Results are at default inputs and update live in the dashboard.
+
 ## Model at a glance
 
 - **Timeline:** financial close in 2027 Q1, four quarters of construction, COD in 2028 Q1, then 120 operating quarters.
