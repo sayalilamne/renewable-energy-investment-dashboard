@@ -79,7 +79,7 @@ export const SENSITIVITIES: { id: string; label: string; lowLabel: string; highL
   { id: 'rates', label: 'Interest rate', lowLabel: '+100 bp', highLabel: '-100 bp', low: (i) => { i.financing.rateShift += 0.01; }, high: (i) => { i.financing.rateShift -= 0.01; } },
   { id: 'tenor', label: 'Debt tenor', lowLabel: '15 yrs', highLabel: '20 yrs', low: (i) => { i.financing.tenorYears = 15; }, high: (i) => { i.financing.tenorYears = 20; } },
   { id: 'dscr', label: 'Target DSCR', lowLabel: '1.40x', highLabel: '1.20x', low: (i) => { i.financing.dscrContracted = 1.4; }, high: (i) => { i.financing.dscrContracted = 1.2; } },
-  { id: 'delay', label: 'Construction delay', lowLabel: '+2 qtrs', highLabel: 'none', low: (i) => { i.project.delayQuarters += 2; }, high: () => {} },
+  { id: 'delay', label: 'Build delay', lowLabel: '+2 qtrs', highLabel: 'none', low: (i) => { i.project.delayQuarters += 2; }, high: () => {} },
 ];
 
 export function tornado(base: Inputs): TornadoBar[] {
