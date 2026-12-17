@@ -17,7 +17,7 @@ export const G = {
   opex: 'OPEX: annual running costs: O&M, property tax, land lease, insurance and asset management.',
   ppa: 'PPA: a long-term contract to sell power at a fixed price. Removes price risk for its term.',
   merchant: 'Merchant revenue: power sold at the wholesale market price, after the PPA ends. Solar captures less than the average price because many plants generate at once (capture factor).',
-  p50: 'P50 / P90 / P99: annual energy that is exceeded with 50% / 90% / 99% probability. Lenders often size debt on P90 or P99.',
+  p50: 'P50 / P90 / P99: energy that is exceeded with 50% / 90% / 99% probability. A one-year P90 describes a single weak year. A 30-year P90 describes the average of the whole project life and is less extreme. Neither is a guarantee.',
   itc: 'ITC: the federal Investment Tax Credit (section 48E), 30% of eligible cost if the project meets the 2025 OBBBA deadlines and the prevailing wage and apprenticeship rules. Sold for cash via transfer here.',
   lcoe: 'LCOE: the constant price per MWh that would recover all lifetime costs at the discount rate (pre-tax, pre-incentive here).',
   breakeven: 'Break-even PPA: the contract price at which the equity IRR exactly equals the hurdle.',

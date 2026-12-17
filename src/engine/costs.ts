@@ -6,10 +6,11 @@ export function hardCost(i: Inputs): number {
 export function devSoftCost(i: Inputs): number {
   return hardCost(i) * i.capex.devSoftPct;
 }
-/** Construction spend in construction quarter p (delay quarters spend nothing). */
+/** Construction spend in construction quarter p (delay quarters spend nothing). The profile is rescaled if the build is shorter. */
 export function capexSpend(i: Inputs, p: number): number {
-  const prof = i.capex.spendProfile;
-  return p < prof.length ? (hardCost(i) + devSoftCost(i)) * prof[p] : 0;
+  const prof = i.capex.spendProfile.slice(0, i.project.constructionQuarters);
+  const sum = prof.reduce((a, b) => a + b, 0);
+  return p < prof.length ? ((hardCost(i) + devSoftCost(i)) * prof[p]) / sum : 0;
 }
 
 export interface OpexSplit {

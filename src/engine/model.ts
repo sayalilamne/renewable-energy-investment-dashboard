@@ -3,7 +3,7 @@ import { buildTimeline } from './timeline';
 import { quarterlyGeneration } from './generation';
 import { quarterlyRevenue } from './revenue';
 import { capexSpend, devSoftCost, hardCost, quarterlyOpex } from './costs';
-import { quarterlyDepreciation, runTax, taxBasis } from './tax';
+import { quarterlyDepreciation, quarterlyFeeAmortisation, runTax, taxBasis } from './tax';
 import { loanRate, sculpt, targetDscr } from './debt';
 import { annualise, irr, npv, quarterly } from './finance';
 import { runChecks } from './checks';
@@ -69,7 +69,8 @@ function operations(i: Inputs): OpsBlock {
   const spendAt = o.maint.findIndex((m) => m > 0);
   let bal = 0;
   for (let k = 0; k < tl.operatingQuarters; k++) {
-    const accrue = spendAt >= 0 && k < spendAt && k >= spendAt - 20 ? o.maint[spendAt] / Math.min(20, spendAt) : 0;
+    let accrue = spendAt >= 0 && k < spendAt && k >= spendAt - 20 ? o.maint[spendAt] / Math.min(20, spendAt) : 0;
+    if (spendAt === 0 && k === 0) accrue = o.maint[0]; // no time to save up: paid straight from cash
     bal += accrue - o.maint[k];
     if (Math.abs(bal) < 1e-6) bal = 0;
     o.mmraContribution.push(accrue);
@@ -78,10 +79,11 @@ function operations(i: Inputs): OpsBlock {
   return o;
 }
 
-/** Tax and CFADS for a given capitalised cost and interest schedule. */
-function taxAndCfads(i: Inputs, ops: OpsBlock, capitalised: number, interest: number[]) {
+/** Tax and CFADS for a given capitalised cost (CAPEX + IDC), loan fee and interest schedule. */
+function taxAndCfads(i: Inputs, ops: OpsBlock, capitalised: number, fee: number, interest: number[]) {
+  const tenor = Math.min(ops.opYear.length, i.financing.tenorYears * 4);
   const basis = taxBasis(i, capitalised);
-  const dep = ops.opYear.map((y) => quarterlyDepreciation(i, basis, y));
+  const dep = ops.opYear.map((y, k) => quarterlyDepreciation(i, basis, y) + quarterlyFeeAmortisation(fee, tenor, k));
   const ti = ops.ebitda.map((e, k) => e - ops.maint[k] - interest[k] - dep[k]);
   const { tax, nol, benefit } = runTax(i, ti);
   const cfads = ops.ebitda.map((e, k) => e - tax[k] - ops.dWC[k] - ops.mmraContribution[k]);
@@ -96,6 +98,7 @@ export function runModel(i: Inputs, opts: { breakeven?: boolean } = { breakeven:
   const r = loanRate(i);
   const hard = hardCost(i);
   const soft = devSoftCost(i);
+  const target = ops.rev.map((v) => targetDscr(i, v.revenuePPA, v.revenueMerchant));
   const spend = Array.from({ length: C }, (_, p) => capexSpend(i, p));
 
   // ---- Circular block: debt size <-> IDC, fees, DSRA <-> interest <-> tax <-> CFADS. Fixed-point iteration.
@@ -104,9 +107,10 @@ export function runModel(i: Inputs, opts: { breakeven?: boolean } = { breakeven:
   let interestOps: number[] = new Array(nOps).fill(0);
   let dsra0 = 0;
   let iterations = 0;
+  let converged = false;
   let construction = { idc: [] as number[], draws: [] as number[], equity: [] as number[], uses: [] as number[], fee: 0 };
-  let tc = taxAndCfads(i, ops, hard + soft, interestOps);
-  let sc = sculpt(i, tc.cfads, ops.opYear, totalUses);
+  let tc = taxAndCfads(i, ops, hard + soft, 0, interestOps);
+  let sc = sculpt(i, tc.cfads, target, totalUses);
 
   for (iterations = 1; iterations <= 200; iterations++) {
     const fee = debt * i.financing.upfrontFeePct;
@@ -128,20 +132,21 @@ export function runModel(i: Inputs, opts: { breakeven?: boolean } = { breakeven:
     }
     construction = { idc, draws, equity, uses, fee };
     const newTotalUses = uses.reduce((a, b) => a + b, 0);
-    const capitalised = hard + soft + idc.reduce((a, b) => a + b, 0) + fee;
-    tc = taxAndCfads(i, ops, capitalised, interestOps);
-    sc = sculpt(i, tc.cfads, ops.opYear, newTotalUses);
+    const capitalised = hard + soft + idc.reduce((a, b) => a + b, 0);
+    tc = taxAndCfads(i, ops, capitalised, fee, interestOps);
+    sc = sculpt(i, tc.cfads, target, newTotalUses);
     const newDsra0 = sc.debtService.slice(0, i.financing.dsraQuarters).reduce((a, b) => a + b, 0);
     const delta = Math.abs(sc.debt - debt) + Math.abs(newTotalUses - totalUses) + Math.abs(newDsra0 - dsra0) + Math.abs(sc.interest[0] - interestOps[0]);
     debt = sc.debt;
     totalUses = newTotalUses;
     dsra0 = newDsra0;
     interestOps = sc.interest;
-    if (delta < 1e-4 && iterations > 2) break;
+    converged = delta < 1e-4 && iterations > 2;
+    if (converged) break;
   }
 
   // ---- Unlevered (project) view: no IDC, no fees, no interest.
-  const unlev = taxAndCfads(i, ops, hard + soft, new Array(nOps).fill(0));
+  const unlev = taxAndCfads(i, ops, hard + soft, 0, new Array(nOps).fill(0));
 
   // ---- Assemble periods.
   const itcProceeds = tc.basis.itc * i.tax.itcTransferPrice;
@@ -210,8 +215,10 @@ export function runModel(i: Inputs, opts: { breakeven?: boolean } = { breakeven:
     prevDsra = dsraBal;
     const itc = k === 0 ? itcProceeds : 0;
     const eqCf = tc.cfads[k] - ds - dsraMove + itc + tc.benefit[k];
-    const ni = ops.ebitda[k] - ops.maint[k] - sc.interest[k] - tc.dep[k] - tc.tax[k] + tc.benefit[k] + itc;
-    ppe -= tc.dep[k];
+    // Tax-basis books: half the ITC comes off the plant's basis at COD (IRC s.50(c)(3)), so every asset ends life at zero.
+    const basisCut = k === 0 ? tc.basis.itc / 2 : 0;
+    const ni = ops.ebitda[k] - ops.maint[k] - sc.interest[k] - tc.dep[k] - tc.tax[k] + tc.benefit[k] + itc - basisCut;
+    ppe -= tc.dep[k] + basisCut;
     debtBal = sc.closing[k];
     equityBook += ni - eqCf;
     const projCf = unlev.cfads[k] + unlev.benefit[k] + (k === 0 ? itcProceedsUnlev : 0);
@@ -250,18 +257,19 @@ export function runModel(i: Inputs, opts: { breakeven?: boolean } = { breakeven:
       payables: ops.ap[k],
       deltaWC: ops.dWC[k],
       depreciation: tc.dep[k],
+      itcBasisReduction: basisCut,
       taxableIncome: tc.ti[k],
       nolBalance: tc.nol[k],
       tax: tc.tax[k],
       taxBenefit: tc.benefit[k],
       cfads: tc.cfads[k],
-      targetDscr: k < tenor ? targetDscr(i, ops.opYear[k]) : 0,
+      targetDscr: k < tenor ? target[k] : 0,
       debtOpening: sc.opening[k],
       interest: sc.interest[k],
       principal: sc.principal[k],
       debtService: ds,
       debtClosing: sc.closing[k],
-      dscr: ds > 1e-9 ? tc.cfads[k] / ds : null,
+      dscr: ds > 1 ? tc.cfads[k] / ds : null,
       dsraBalance: dsraBal,
       dsraMovement: dsraMove,
       itcProceeds: itc,
@@ -297,7 +305,7 @@ export function runModel(i: Inputs, opts: { breakeven?: boolean } = { breakeven:
 
   const metrics = computeMetrics(i, periods, sourcesUses, sc.debt, tenor);
   metrics.breakevenPpa = opts.breakeven ? breakevenPpa(i) : null;
-  const result: ModelResult = { inputs: i, periods, sourcesUses, metrics, checks: [], iterations };
+  const result: ModelResult = { inputs: i, periods, sourcesUses, metrics, checks: [], iterations, converged };
   result.checks = runChecks(result, sc.scale);
   return result;
 }
@@ -307,7 +315,7 @@ function zeroOps() {
     generationMWh: 0, contractedMWh: 0, merchantMWh: 0, ppaPrice: 0, merchantPrice: 0,
     revenuePPA: 0, revenueMerchant: 0, revenueRA: 0, revenue: 0,
     opexOM: 0, opexPropertyTax: 0, opexLand: 0, opexInsurance: 0, opexAssetMgmt: 0, opex: 0,
-    ebitda: 0, maintenanceCapex: 0, mmraContribution: 0, receivables: 0, payables: 0, deltaWC: 0, depreciation: 0,
+    ebitda: 0, maintenanceCapex: 0, mmraContribution: 0, receivables: 0, payables: 0, deltaWC: 0, depreciation: 0, itcBasisReduction: 0,
     taxableIncome: 0, nolBalance: 0, tax: 0, taxBenefit: 0, cfads: 0, targetDscr: 0, interest: 0, principal: 0,
     debtService: 0, dscr: null, dsraMovement: 0, itcProceeds: 0, netIncome: 0,
   };
@@ -337,13 +345,11 @@ function computeMetrics(i: Inputs, periods: Period[], su: SourcesUses, debt: num
   }
   const dscrs = ops.slice(0, tenor).map((p) => p.dscr).filter((d): d is number => d !== null);
   const r = loanRate(i);
-  const C = periods.length - ops.length;
   const pvCfads = (n: number) => ops.slice(0, n).reduce((a, p, k) => a + p.cfads / Math.pow(1 + r, k + 1), 0);
   // LCOE: PV(capex + opex + maintenance) / PV(MWh) at the project discount rate, pre-tax, pre-incentive.
   const pvCost = npv(pq, periods.map((p) => p.capexSpend + p.opex + p.maintenanceCapex));
   const pvMWh = npv(pq, periods.map((p) => p.generationMWh));
   const irrSpread = equityIrr === null ? null : equityIrr - i.valuation.equityHurdle;
-  void C;
   return {
     capacityMWac: i.project.mwac,
     capacityMWdc: i.project.mwac * i.project.ilr,

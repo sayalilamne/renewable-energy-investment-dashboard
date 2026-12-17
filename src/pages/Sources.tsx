@@ -52,7 +52,7 @@ export default function Sources() {
         </Card>
       </div>
       <p className="disclaimer">
-        This dashboard is inspired by the Renewables Valuation Institute's renewable energy finance courses and education materials. It is an independent educational project. It is not affiliated with the Institute or any publisher above and does not reproduce any third-party workbook, formulas or dashboard. The project is hypothetical; results are illustrative and are not investment advice, tax advice or market quotations. Tax-credit and property-tax treatment are modelled as configurable assumptions, not determinations of eligibility.
+        This dashboard is inspired by the Renewables Valuation Institute's renewable energy finance courses and education materials. It is an independent educational project. It is not affiliated with the Institute or any publisher above and does not reproduce any third-party workbook, formulas or dashboard. The project is hypothetical; results are illustrative and are not investment advice, tax advice or market quotations. Tax-credit and property-tax treatment are modeled as configurable assumptions, not determinations of eligibility.
       </p>
     </>
   );

@@ -1,5 +1,8 @@
 import type { Inputs, Metrics } from './types';
+import type { ModelResult } from './types';
 import { runModel } from './model';
+import { exceedanceFactor } from './generation';
+import { combinedTaxRate } from './tax';
 
 export type Override = (i: Inputs) => void;
 
@@ -76,8 +79,8 @@ export const SCENARIOS: Scenario[] = [
       i.tax.creditMode = 'NONE';
     },
   },
-  { id: 'p90', label: 'P90 generation', description: 'One-year P90 energy (z = 1.28)', apply: (i) => { i.technical.productionCase = 'P90'; } },
-  { id: 'p99', label: 'P99 generation', description: 'One-year P99 energy (z = 2.33)', apply: (i) => { i.technical.productionCase = 'P99'; } },
+  { id: 'p90', label: 'P90 generation', description: 'Life-long average energy at its P90 level, debt resized to match', apply: (i) => { i.technical.productionCase = 'P90'; } },
+  { id: 'p99', label: 'P99 generation', description: 'Life-long average energy at its P99 level, debt resized to match', apply: (i) => { i.technical.productionCase = 'P99'; } },
 ];
 
 export function applyOverride(base: Inputs, f: Override): Inputs {
@@ -90,6 +93,26 @@ export const quickMetrics = (i: Inputs): Metrics => runModel(i, { breakeven: fal
 
 export function runScenarios(base: Inputs) {
   return SCENARIOS.map((s) => ({ scenario: s, metrics: quickMetrics(applyOverride(base, s.apply)) }));
+}
+
+/**
+ * Lender stress: what if ONE year comes in at its one-year P90 or P99, with the loan already in place?
+ * Returns the lowest annual DSCR over the loan's life. Energy revenue falls with output; costs and debt service do not.
+ */
+export function oneYearStressDscr(r: ModelResult, pCase: 'P90' | 'P99'): number | null {
+  const i = r.inputs;
+  const ratio = exceedanceFactor(i, pCase, 1) / exceedanceFactor(i, i.technical.productionCase, i.project.operatingYears);
+  const years = new Map<number, { cfads: number; ds: number }>();
+  for (const p of r.periods) {
+    if (p.phase !== 'operation' || p.debtService <= 1) continue;
+    const lost = (p.revenuePPA + p.revenueMerchant) * (1 - ratio);
+    const taxSaved = Math.min(Math.max(0, p.tax), lost * combinedTaxRate(i));
+    const y = years.get(p.opYear) ?? { cfads: 0, ds: 0 };
+    y.cfads += p.cfads - lost + taxSaved;
+    y.ds += p.debtService;
+    years.set(p.opYear, y);
+  }
+  return years.size ? Math.min(...[...years.values()].map((y) => y.cfads / y.ds)) : null;
 }
 
 export interface TornadoBar {

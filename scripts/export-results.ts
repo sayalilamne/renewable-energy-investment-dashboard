@@ -6,6 +6,10 @@ const extra = [
   { id: 'standalone-tax', apply: (i: any) => { i.tax.lossUse = 'standalone'; } },
   { id: 'all-equity', apply: (i: any) => { i.financing.allEquity = true; } },
   { id: 'delay-2q', apply: (i: any) => { i.project.delayQuarters = 2; } },
+  { id: 'mixed-contract', apply: (i: any) => { i.revenue.contractedShare = 0.6; i.revenue.merchantPriceBase = 60; } },
+  { id: 'gearing-cap-binds', apply: (i: any) => { i.financing.gearingCap = 0.25; } },
+  { id: 'negative-merchant', apply: (i: any) => { i.revenue.merchantPriceBase = -5; } },
+  { id: 'no-revenue', apply: (i: any) => { i.revenue.ppaPrice = 0; i.revenue.merchantPriceBase = 0; } },
 ];
 const out = [...SCENARIOS, ...extra].map((s) => {
   const inputs = applyOverride(DEFAULT_INPUTS, s.apply);

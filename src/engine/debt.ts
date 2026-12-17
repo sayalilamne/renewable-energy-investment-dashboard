@@ -2,8 +2,15 @@ import type { Inputs } from './types';
 
 export const loanRate = (i: Inputs) => (i.financing.baseRate + i.financing.margin + i.financing.rateShift) / 4;
 
-export const targetDscr = (i: Inputs, opYear: number) =>
-  opYear <= i.revenue.ppaTermYears && i.revenue.contractedShare > 0 ? i.financing.dscrContracted : i.financing.dscrMerchant;
+/**
+ * Target DSCR for a quarter. Contracted and merchant cash flow are sized at their own ratios, so a mixed quarter
+ * gets the blend: 1 / (w / contracted + (1 - w) / merchant), with w = the PPA's share of revenue.
+ */
+export function targetDscr(i: Inputs, revenuePPA: number, revenueMerchant: number): number {
+  const total = revenuePPA + revenueMerchant;
+  const w = total > 0 ? Math.min(1, Math.max(0, revenuePPA / total)) : 0;
+  return 1 / (w / i.financing.dscrContracted + (1 - w) / i.financing.dscrMerchant);
+}
 
 export interface Sculpt {
   capacity: number; // PV of CFADS / target DSCR over the tenor
@@ -21,11 +28,11 @@ export interface Sculpt {
  * Debt = PV of that debt service at the loan rate, capped at gearingCap x total uses.
  * If the cap binds, every payment is scaled down pro rata (DSCR rises above target).
  */
-export function sculpt(i: Inputs, cfads: number[], opYears: number[], totalUses: number): Sculpt {
+export function sculpt(i: Inputs, cfads: number[], target: number[], totalUses: number): Sculpt {
   const n = cfads.length;
   const tenor = Math.min(n, i.financing.tenorYears * 4);
   const r = loanRate(i);
-  const dsMax = cfads.map((c, k) => (k < tenor ? Math.max(0, c) / targetDscr(i, opYears[k]) : 0));
+  const dsMax = cfads.map((c, k) => (k < tenor ? Math.max(0, c) / target[k] : 0));
   let capacity = 0;
   for (let k = 0; k < tenor; k++) capacity += dsMax[k] / Math.pow(1 + r, k + 1);
   const debt = i.financing.allEquity ? 0 : Math.min(capacity, i.financing.gearingCap * totalUses);

@@ -5,35 +5,30 @@ export function npv(rate: number, cashFlows: number[]): number {
   return v;
 }
 
-/** Per-period IRR. Returns null when the cash flows never change sign. Bisection on a bracketed root. */
+/**
+ * Per-period IRR: the rate where NPV turns from positive to negative. Cash flows that go negative again late in life
+ * can have several such rates. When the project returns more cash than it takes, the first one above zero is used;
+ * otherwise the closest one below zero, then any above it. Returns null when there is none.
+ */
 export function irr(cashFlows: number[]): number | null {
-  const hasNeg = cashFlows.some((c) => c < 0);
-  const hasPos = cashFlows.some((c) => c > 0);
-  if (!hasNeg || !hasPos) return null;
+  if (!cashFlows.some((c) => c < 0) || !cashFlows.some((c) => c > 0)) return null;
   const f = (r: number) => npv(r, cashFlows);
-  let lo = -0.99;
-  let hi = 1.0;
-  let flo = f(lo);
-  let fhi = f(hi);
-  if (flo * fhi > 0) {
-    // widen once
-    hi = 10;
-    fhi = f(hi);
-    if (flo * fhi > 0) return null;
-  }
-  for (let i = 0; i < 300; i++) {
-    const mid = (lo + hi) / 2;
-    const fm = f(mid);
-    if (Math.abs(fm) < 1e-9 || hi - lo < 1e-14) return mid;
-    if (flo * fm < 0) {
-      hi = mid;
-      fhi = fm;
-    } else {
-      lo = mid;
-      flo = fm;
+  const solve = (lo: number, hi: number) => {
+    for (let n = 0; n < 100 && hi - lo > 1e-14; n++) {
+      const mid = (lo + hi) / 2;
+      if (f(mid) > 0) lo = mid;
+      else hi = mid;
     }
+    return (lo + hi) / 2;
+  };
+  const step = 0.0025;
+  if (f(0) <= 0) for (let b = -step; b > -0.2; b -= step) if (f(b) > 0 && f(b + step) <= 0) return solve(b, b + step);
+  for (let a = 0; a < 5; ) {
+    const b = a + Math.max(step, a * 0.1);
+    if (f(a) > 0 && f(b) <= 0) return solve(a, b);
+    a = b;
   }
-  return (lo + hi) / 2;
+  return null;
 }
 
 export const annualise = (q: number | null) => (q === null ? null : Math.pow(1 + q, 4) - 1);

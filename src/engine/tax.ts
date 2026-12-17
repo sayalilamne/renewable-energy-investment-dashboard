@@ -34,9 +34,15 @@ export function quarterlyDepreciation(i: Inputs, b: TaxBasis, opYear: number): n
   return (macrs + sl) / 4;
 }
 
+/** Loan fees are not part of the ITC or MACRS basis; they are deducted evenly over the loan's life. */
+export function quarterlyFeeAmortisation(fee: number, tenorQuarters: number, k: number): number {
+  return k < tenorQuarters ? fee / tenorQuarters : 0;
+}
+
 /**
  * Project tax. Two treatments of tax losses:
- *  - 'standalone': losses carry forward (NOL) and shelter later income.
+ *  - 'standalone': tax is worked out on the operating year to date, so winter losses offset summer income. Losses
+ *    left at year end carry forward (NOL) and may shelter up to 80% of a later year's income (IRC s.172(a)(2)).
  *  - 'sponsor': a sponsor with tax capacity uses losses as they arise; the saving is paid to equity
  *    as a tax benefit, never counted in CFADS (lenders do not size debt on it).
  */
@@ -46,7 +52,10 @@ export function runTax(i: Inputs, taxableIncome: number[]): { tax: number[]; nol
   const tax: number[] = [];
   const nolOut: number[] = [];
   const benefit: number[] = [];
-  for (const ti of taxableIncome) {
+  let ytd = 0;
+  let paid = 0;
+  for (let k = 0; k < taxableIncome.length; k++) {
+    const ti = taxableIncome[k];
     if (i.tax.lossUse === 'sponsor') {
       tax.push(Math.max(0, ti) * rate);
       benefit.push(Math.max(0, -ti) * rate);
@@ -54,15 +63,15 @@ export function runTax(i: Inputs, taxableIncome: number[]): { tax: number[]; nol
       continue;
     }
     benefit.push(0);
-    if (ti <= 0) {
-      nol += -ti;
-      tax.push(0);
-    } else {
-      const used = Math.min(nol, ti);
-      nol -= used;
-      tax.push((ti - used) * rate);
-    }
-    nolOut.push(nol);
+    if (k % 4 === 0) ytd = paid = 0;
+    ytd += ti;
+    const used = Math.min(nol, i.tax.nolLimitPct * Math.max(0, ytd));
+    const due = (Math.max(0, ytd) - used) * rate;
+    tax.push(due - paid); // negative when a weak quarter reverses tax paid earlier in the same year
+    paid = due;
+    const closing = nol + Math.max(0, -ytd) - used;
+    nolOut.push(closing);
+    if (k % 4 === 3) nol = closing;
   }
   return { tax, nol: nolOut, benefit };
 }

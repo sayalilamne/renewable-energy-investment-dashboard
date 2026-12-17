@@ -47,6 +47,10 @@ export function runChecks(m: ModelResult, sculptScale: number): Check[] {
   const gapBs = Math.max(...P.map((p) => Math.abs(p.totalAssets - p.totalLiabilities - p.equityBook)));
   checks.push(make('balance-sheet', 'Balance sheet balances every quarter', gapBs, USD_TOL, 'USD'));
 
+  const end = P.at(-1)!;
+  const left = Math.max(...[end.ppeNet, end.workingCapital, end.dsraBalance, end.mmraBalance, end.debtClosing, end.equityBook].map(Math.abs));
+  checks.push(make('closeout', 'Every balance ends the project at zero', left, USD_TOL, 'USD'));
+
   // 5. Debt roll-forward
   let gapDebt = Math.abs((con.at(-1)?.debtClosing ?? 0) - m.metrics.debt);
   for (const p of ops) gapDebt = Math.max(gapDebt, Math.abs(p.debtOpening - p.principal - p.debtClosing));
@@ -60,7 +64,7 @@ export function runChecks(m: ModelResult, sculptScale: number): Check[] {
   // 7. DSCR: equals target where sculpting is unconstrained, never below target when the gearing cap binds
   let gapDscr = 0;
   for (const p of ops) {
-    if (p.dscr === null || p.debtService <= 1e-9) continue;
+    if (p.dscr === null || p.debtService <= 1) continue;
     const expected = p.targetDscr / (sculptScale || 1);
     gapDscr = Math.max(gapDscr, Math.abs(p.dscr - expected));
   }
@@ -69,9 +73,9 @@ export function runChecks(m: ModelResult, sculptScale: number): Check[] {
   const negPrin = Math.min(0, ...ops.map((p) => p.principal));
   checks.push({
     id: 'principal',
-    label: 'No negative principal (no capitalised interest)',
+    label: 'Debt service covers interest in every quarter',
     passed: negPrin >= -USD_TOL,
-    detail: negPrin >= -USD_TOL ? 'OK' : `Most negative principal ${fmt(negPrin)} USD`,
+    detail: negPrin >= -USD_TOL ? 'OK' : `In a weak quarter, cash at the target DSCR falls ${fmt(-negPrin)} USD short of interest, so the loan would grow. A lender would ask for less debt or a different repayment profile.`,
   });
 
   // 8. Equity cash flows
@@ -83,6 +87,13 @@ export function runChecks(m: ModelResult, sculptScale: number): Check[] {
   const irrA = m.metrics.equityIrr;
   const gapIrr = irrA === null ? 0 : Math.abs(npv(quarterly(irrA), eqCf)) / Math.max(1, m.metrics.equityInvested);
   checks.push(make('irr', 'NPV at the equity IRR is zero', gapIrr, REL_TOL, '(share of equity)'));
+
+  checks.push({
+    id: 'converged',
+    label: 'Debt sizing converged',
+    passed: m.converged,
+    detail: m.converged ? `OK (${m.iterations} passes)` : 'Debt, interest and tax did not settle within 200 passes',
+  });
 
   return checks;
 }

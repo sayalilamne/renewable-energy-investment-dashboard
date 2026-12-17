@@ -49,7 +49,7 @@ def test_payback_matches(case):
     assert ts["metrics"]["paybackYear"] == py.metrics["paybackYear"]
 
 
-@pytest.mark.parametrize("name", ["generationMWh", "revenue", "cfads", "tax", "debtService", "equityCashFlow", "projectCashFlow"])
+@pytest.mark.parametrize("name", ["generationMWh", "revenue", "ebitda", "cfads", "tax", "taxBenefit", "interest", "debtService", "equityCashFlow", "projectCashFlow"])
 def test_quarterly_series_match(case, name):
     ts, py = case
     a = np.array(ts["series"][name], dtype=float)

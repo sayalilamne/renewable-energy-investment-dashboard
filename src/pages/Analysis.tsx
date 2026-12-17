@@ -7,7 +7,7 @@ import { barStyle, C, catAxis, Chart, lineStyle, refLine, valueAxis } from '../c
 import { aggregate, type Granularity } from '../lib/annual';
 import { gwh, mult, num, pct, pp, usd, usdM } from '../lib/format';
 import { G } from '../data/glossary';
-import { exceedanceFactor, irr, npv, irrHeatmap, runScenarios, tornado, applyOverride, quickMetrics, type Inputs, type ModelResult } from '../engine';
+import { exceedanceFactor, irr, npv, irrHeatmap, oneYearStressDscr, runScenarios, tornado, applyOverride, quickMetrics, type Inputs, type ModelResult } from '../engine';
 
 const $M = (v: number) => `${v < 0 ? '−' : ''}$${Math.abs(v / 1e6).toFixed(0)}M`;
 const tipM = (v: unknown) => (v === null || v === undefined ? '-' : usdM(Number(v), 2));
@@ -43,7 +43,7 @@ const zoom = (on: boolean): Partial<EChartsOption> => (on ? { dataZoom: [{ type:
 function Technical({ r, i }: P) {
   const m = r.metrics;
   const yrs = aggregate(r.periods, ['generationMWh'], 'annual');
-  const k = exceedanceFactor(i);
+  const k = exceedanceFactor(i, i.technical.productionCase, i.project.operatingYears);
   const sigma = i.technical.sigma;
   const p50 = yrs.map((y) => y.generationMWh / k);
   const at = (z: number) => p50.map((v) => v * (1 - z * sigma));
@@ -59,7 +59,7 @@ function Technical({ r, i }: P) {
         <Kpi label="Lifetime energy" value={`${num(life / 1e6, 2)} TWh`} tip={G.degradation} note={`${pct(i.technical.degradation)}/yr degradation`} />
       </div>
       <div className="grid g2 mt">
-        <Card title="Annual generation by exceedance case" sub="P50 is the median; P90 and P99 are one-year downside levels (GWh)">
+        <Card title="Annual generation by exceedance case" sub="Each line is the level a single year should beat with that probability (GWh). It is not a forecast of 30 bad years in a row">
           <Chart label="Annual generation P50, P75, P90, P99" option={{
             tooltip: { trigger: 'axis', valueFormatter: (v) => gwh(Number(v)) },
             xAxis: catAxis(yrs.map((y) => y.label), { axisLabel: { color: C.ink3, interval: 4 } }),
@@ -359,7 +359,8 @@ function Returns({ r, i }: P) {
 }
 
 /* ---------------------------------------------------------------- Risk */
-function Risk({ i }: P) {
+const energyVsP50 = (i: Inputs, c: 'P90' | 'P99', years: number) => `${((exceedanceFactor(i, c, years) - 1) * 100).toFixed(1).replace('-', '−')}%`;
+function Risk({ r, i }: P) {
   const base = useMemo(() => quickMetrics(i).equityIrr ?? 0, [i]);
   const bars = useMemo(() => tornado(i).sort((a, b) => Math.abs((b.high ?? 0) - (b.low ?? 0)) - Math.abs((a.high ?? 0) - (a.low ?? 0))), [i]);
   const ppaSteps = [-0.2, -0.1, 0, 0.1, 0.2, 0.3, 0.4];
@@ -381,12 +382,12 @@ function Risk({ i }: P) {
             xAxis: valueAxis((v) => `${v > 0 ? '+' : ''}${v}`),
             series: [
               { type: 'bar', name: 'Adverse case', stack: 't', data: [...bars].reverse().map((b) => +(((b.low ?? 0) - base) * 100).toFixed(2)), itemStyle: { color: C.bad }, barMaxWidth: 18 },
-              { type: 'bar', name: 'Favourable case', stack: 't2', barGap: '-100%', data: [...bars].reverse().map((b) => +(((b.high ?? 0) - base) * 100).toFixed(2)), itemStyle: { color: C.violet }, barMaxWidth: 18 },
+              { type: 'bar', name: 'Favorable case', stack: 't2', barGap: '-100%', data: [...bars].reverse().map((b) => +(((b.high ?? 0) - base) * 100).toFixed(2)), itemStyle: { color: C.violet }, barMaxWidth: 18 },
             ],
           }} />
           <div className="legend-note">Leverage inputs (tenor, DSCR, rates) can move the "wrong" way here: when the project earns less than debt costs after tax, more debt lowers equity returns (negative leverage).</div>
         </Card>
-        <Card title="Equity IRR heatmap: PPA price × CAPEX" sub={`Violet cells clear the ${pct(i.valuation.equityHurdle, 0)} hurdle; terracotta cells miss it. Current case is the centre column, $${i.revenue.ppaPrice.toFixed(0)} row`}>
+        <Card title="Equity IRR heatmap: PPA price × CAPEX" sub={`Violet cells clear the ${pct(i.valuation.equityHurdle, 0)} hurdle; terracotta cells miss it. Current case is the center column, $${i.revenue.ppaPrice.toFixed(0)} row`}>
           <Chart className="chart tall" label="Equity IRR heatmap by PPA price and CAPEX" option={{
             tooltip: { trigger: 'item', formatter: (p: any) => `PPA $${(i.revenue.ppaPrice * (1 + ppaSteps[p.value[1]])).toFixed(0)}/MWh, CAPEX ${capexSteps[p.value[0]] >= 0 ? '+' : ''}${capexSteps[p.value[0]] * 100}%<br/>Equity IRR ${p.value[2]}%` },
             grid: { left: 8, right: 16, top: 8, bottom: 56, containLabel: true },
@@ -413,6 +414,27 @@ function Risk({ i }: P) {
             </tbody>
           </table>
         </Card>
+        <Card title="One bad year, or a weaker project for life?" sub="P90 and P99 energy compared with P50, and whether the loan already in place survives one bad year" className="span2">
+          <div className="table-scroll">
+            <table className="tbl">
+              <thead><tr><th>Case</th><th className="num">Energy in a single year</th><th className="num">Average over {i.project.operatingYears} years</th><th className="num">Lowest annual DSCR if one year is this weak</th></tr></thead>
+              <tbody>
+                {(['P90', 'P99'] as const).map((c) => {
+                  const d = oneYearStressDscr(r, c);
+                  return (
+                    <tr key={c}>
+                      <td><b>{c}</b></td>
+                      <td className="num">{energyVsP50(i, c, 1)}</td>
+                      <td className="num">{energyVsP50(i, c, i.project.operatingYears)}</td>
+                      <td className={`num ${d === null ? '' : d >= 1 ? 'pos' : 'neg'}`}>{mult(d)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <div className="legend-note">Weather averages out over time; errors in the resource estimate do not. Below 1.00x, that year's cash would not cover debt service and the debt service reserve would have to fill the gap.</div>
+        </Card>
         <Card title="Scenario comparison" sub="Base (post-2027), pre-2027 build, best cases, upside, downside, no tax credit and P90/P99 energy" className="span2">
           <div className="table-scroll">
             <table className="tbl">
@@ -433,7 +455,7 @@ function Risk({ i }: P) {
               </tbody>
             </table>
           </div>
-          <div className="legend-note">P90 and P99 cut energy in every year, so sculpted debt shrinks with them; coverage stays at target but the sponsor funds more equity.</div>
+          <div className="legend-note">P90 and P99 here use the 30-year average energy, which is less extreme than one bad year. Debt is resized for them, so coverage stays at target and the sponsor funds more equity.</div>
         </Card>
       </div>
     </>

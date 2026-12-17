@@ -20,6 +20,7 @@
     "availabilityLoss": 0.01,
     "curtailment": 0.02,
     "sigma": 0.06,
+    "interannualSigma": 0.03,
     "productionCase": "P50",
     "generationMultiplier": 1.0
   },
@@ -84,6 +85,7 @@
     "itcTransferPrice": 0.92,
     "bonusDepreciation": false,
     "nonEligibleLifeYears": 15,
+    "nolLimitPct": 0.8,
     "lossUse": "sponsor"
   },
   "valuation": {

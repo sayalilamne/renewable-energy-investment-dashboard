@@ -30,7 +30,8 @@ export const GROUPS: Group[] = [
       { path: 'technical.degradation', label: 'Annual degradation', unit: '%/yr', kind: 'pct', min: 0.2, max: 2, step: 0.1, tag: 'S', note: 'NREL ATB 2024 baseline 0.7%/yr; LBNL 2026 observed ~1.5%/yr for plants of 25 MWac or more' },
       { path: 'technical.curtailment', label: 'Curtailment', unit: '%', kind: 'pct', min: 0, max: 10, step: 0.5, tag: 'I', note: 'LBNL 2026: CAISO solar averaged 3.8% in 2025, so 2% assumes a less congested site' },
       { path: 'technical.availabilityLoss', label: 'Availability loss', unit: '%', kind: 'pct', min: 0, max: 5, step: 0.25, tag: 'I', note: 'Downtime for faults and maintenance', advanced: true },
-      { path: 'technical.sigma', label: 'Energy uncertainty (1-yr sigma)', unit: '%', kind: 'pct', min: 2, max: 12, step: 0.5, tag: 'I', note: 'Drives the P90 and P99 cases', advanced: true },
+      { path: 'technical.sigma', label: 'Energy uncertainty (1-yr sigma)', unit: '%', kind: 'pct', min: 2, max: 12, step: 0.5, tag: 'I', note: 'Total uncertainty of a single year: weather plus resource, model and measurement error. Assumes a normal distribution', advanced: true },
+      { path: 'technical.interannualSigma', label: 'Of which year-to-year weather', unit: '%', kind: 'pct', min: 0, max: 6, step: 0.5, tag: 'I', note: 'Averages out over the project life; the rest does not. Drives the gap between one-year and 30-year P90', advanced: true },
       { path: 'project.delayQuarters', label: 'Construction delay', unit: 'quarters', kind: 'num', min: 0, max: 4, step: 1, tag: 'I', note: 'Moves COD and adds interest during construction' },
     ],
   },
@@ -72,10 +73,10 @@ export const GROUPS: Group[] = [
   {
     id: 'tax', title: 'Tax, incentives & valuation', icon: 'Receipt',
     fields: [
-      { path: 'tax.creditMode', label: 'Investment Tax Credit (s.48E)', unit: '', kind: 'toggle', tag: 'S', note: 'OBBBA: begin construction by Jul 4, 2026 or in service by Dec 31, 2027. COD is Q1 2028, so this assumes physical work began in time', toggleOn: 'ITC', toggleOff: 'NONE' },
+      { path: 'tax.creditMode', label: 'Investment Tax Credit (s.48E)', unit: '', kind: 'toggle', tag: 'S', note: 'OBBBA: begin construction by Jul 4, 2026 or in service by Dec 31, 2027. COD is Q1 2028, so this assumes physical work began in time. A start in 2026 must also meet the 40% foreign-content test (IRS Notice 2026-15)', toggleOn: 'ITC', toggleOff: 'NONE' },
       { path: 'tax.itcTransferPrice', label: 'Credit transfer price', unit: 'USD per USD', kind: 'num', min: 0.8, max: 1, step: 0.01, tag: 'I', note: 'Cash received per dollar of credit sold' },
       { path: 'tax.bonusDepreciation', label: '100% bonus depreciation', unit: '', kind: 'toggle', tag: 'S', note: 'Federal rule, restored for property acquired after Jan 19, 2025. California does not follow it (KPMG 2025); the model applies it to state tax too', toggleOn: true, toggleOff: false },
-      { path: 'tax.lossUse', label: 'Sponsor uses tax losses now', unit: '', kind: 'toggle', tag: 'I', note: 'Off = stand-alone project carries losses forward (NOL)', toggleOn: 'sponsor', toggleOff: 'standalone', advanced: true },
+      { path: 'tax.lossUse', label: 'Sponsor uses tax losses now', unit: '', kind: 'toggle', tag: 'I', note: 'Off = stand-alone project carries losses forward, sheltering up to 80% of later income (IRC s.172)', toggleOn: 'sponsor', toggleOff: 'standalone', advanced: true },
       { path: 'tax.stateRate', label: 'California tax rate', unit: '%', kind: 'pct', min: 0, max: 12, step: 0.01, tag: 'S', note: 'Franchise Tax Board: 8.84%', advanced: true },
       { path: 'valuation.equityHurdle', label: 'Equity hurdle (after tax)', unit: '%', kind: 'pct', min: 5, max: 15, step: 0.25, tag: 'I', note: 'The win/loss line on the Executive Summary' },
       { path: 'valuation.projectDiscountRate', label: 'Project discount rate (WACC)', unit: '%', kind: 'pct', min: 4, max: 12, step: 0.25, tag: 'I', note: 'Used for project NPV and LCOE', advanced: true },

@@ -52,7 +52,8 @@ export interface Period {
   receivables: number;
   payables: number;
   deltaWC: number;
-  depreciation: number;
+  depreciation: number; // tax depreciation plus loan-fee amortisation
+  itcBasisReduction: number; // half the ITC, taken off the asset's tax basis at COD
   taxableIncome: number;
   nolBalance: number;
   tax: number;
@@ -72,7 +73,7 @@ export interface Period {
   equityCashFlow: number;
   projectCashFlow: number; // unlevered, after tax
   // balance sheet
-  ppeNet: number;
+  ppeNet: number; // tax basis of the plant plus unamortised loan fee
   totalAssets: number;
   totalLiabilities: number;
   equityBook: number;
@@ -135,4 +136,5 @@ export interface ModelResult {
   metrics: Metrics;
   checks: Check[];
   iterations: number;
+  converged: boolean;
 }

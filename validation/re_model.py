@@ -1,8 +1,10 @@
 """
 Independent Python re-build of the renewable-energy project-finance model.
 
-Written from the methodology document, not translated from the TypeScript engine,
-so that the two implementations check each other. Quarterly periods, nominal USD.
+Written from the methodology document, not translated from the TypeScript engine, so that the two
+implementations check each other's arithmetic. Both follow the same method, so agreement does not
+prove the method itself: test_benchmarks.py does that with cases that have known answers.
+Quarterly periods, nominal USD.
 """
 from __future__ import annotations
 
@@ -23,24 +25,34 @@ def npv(rate: float, cfs: np.ndarray) -> float:
 
 
 def irr(cfs: np.ndarray) -> float | None:
-    """Per-period IRR by Brent-style bisection/secant hybrid on NPV(r)."""
+    """Per-period IRR: every sign change of NPV on a fine rate grid is located, and of the rates where
+    NPV falls from positive to negative, one is refined: above zero if cash returned exceeds cash
+    invested, otherwise the closest below zero, then any above."""
     cfs = np.asarray(cfs, dtype=float)
     if not (np.any(cfs < 0) and np.any(cfs > 0)):
         return None
-    lo, hi = -0.99, 1.0
-    flo, fhi = npv(lo, cfs), npv(hi, cfs)
-    if flo * fhi > 0:
+    grid = np.unique(np.concatenate([np.linspace(-0.2, 0.2, 801), np.geomspace(0.2, 5, 200)]))
+    v = np.array([npv(g, cfs) for g in grid])
+    falls = np.flatnonzero((v[:-1] > 0) & (v[1:] <= 0))
+    if falls.size == 0:
         return None
-    for _ in range(200):
-        mid = (lo + hi) / 2
-        fm = npv(mid, cfs)
-        if abs(fm) < 1e-10 or hi - lo < 1e-15:
-            break
-        if flo * fm < 0:
-            hi, fhi = mid, fm
+    below, above = falls[grid[falls + 1] < 1e-12], falls[grid[falls + 1] >= 1e-12]
+    prefer_below = npv(0.0, cfs) <= 0 and below.size > 0
+    if not prefer_below and above.size == 0:
+        return None
+    j = int(below[-1] if prefer_below else above[0])
+    a, b, fa, fb = grid[j], grid[j + 1], v[j], v[j + 1]
+    for _ in range(200):  # Illinois-weighted false position
+        c = (a * fb - b * fa) / (fb - fa)
+        fc = npv(c, cfs)
+        if abs(fc) < 1e-7 or abs(b - a) < 1e-15:
+            return float(c)
+        if fc * fb < 0:
+            a, fa = b, fb
         else:
-            lo, flo = mid, fm
-    return (lo + hi) / 2
+            fa /= 2
+        b, fb = c, fc
+    return float(c)
 
 
 @dataclass
@@ -51,7 +63,7 @@ class Result:
     checks: dict = field(default_factory=dict)
 
 
-def run(inp: dict) -> Result:
+def run(inp: dict, start_gearing: float = 0.6) -> Result:
     pr, te, cx, ox, rv, fi, tx, va = (inp[k] for k in ("project", "technical", "capex", "opex", "revenue", "financing", "tax", "valuation"))
 
     C = pr["constructionQuarters"] + pr["delayQuarters"]
@@ -65,7 +77,10 @@ def run(inp: dict) -> Result:
     cy_ops, cq_ops = cal_year[C:], cal_q[C:]
 
     # ---------------- generation
-    kP = 1 - Z[te["productionCase"]] * te["sigma"]
+    # every-year factor: weather noise averages out over the project's life, the other uncertainty does not
+    weather = min(te["interannualSigma"], te["sigma"])
+    systematic_var = te["sigma"] ** 2 - weather ** 2
+    kP = 1 - Z[te["productionCase"]] * np.sqrt(systematic_var + weather ** 2 / pr["operatingYears"])
     shape = np.array(te["quarterlyShape"])[cq_ops]
     gen = (pr["mwac"] * 8760 * te["capacityFactorP50"] * te["generationMultiplier"] * shape
            * (1 - te["degradation"]) ** (op_year - 1) * (1 - te["availabilityLoss"]) * (1 - te["curtailment"]) * kP)
@@ -80,7 +95,8 @@ def run(inp: dict) -> Result:
     # ---------------- costs
     hard = pr["mwac"] * 1e6 * cx["costPerWac"] * (1 + cx["overrunPct"])
     soft = hard * cx["devSoftPct"]
-    prof = np.array(cx["spendProfile"])
+    prof = np.array(cx["spendProfile"][: pr["constructionQuarters"]])
+    prof = prof / prof.sum()
     spend = np.zeros(C)
     spend[: len(prof)] = (hard + soft) * prof[:C]
 
@@ -102,7 +118,10 @@ def run(inp: dict) -> Result:
     if hits.size:
         s = int(hits[0])
         n = min(20, s)
-        mmra[s - n: s] = maint[s] / n
+        if n:
+            mmra[s - n: s] = maint[s] / n
+        else:
+            mmra[0] = maint[0]
 
     wc = revenue * ox["receivableQuarterFraction"] - opex * ox["payableQuarterFraction"]
     wc[-1] = 0.0
@@ -110,9 +129,10 @@ def run(inp: dict) -> Result:
     dwc = np.diff(np.concatenate([[wc0], wc]))
 
     # ---------------- tax helpers
+    tenor = min(N, fi["tenorYears"] * 4)
     rate_tax = tx["stateRate"] + tx["federalRate"] * (1 - tx["stateRate"])
 
-    def tax_block(capitalised: float, interest: np.ndarray):
+    def tax_block(capitalised: float, fee: float, interest: np.ndarray):
         eligible = capitalised * tx["itcEligiblePct"]
         itc = eligible * tx["itcRate"] if tx["creditMode"] == "ITC" else 0.0
         mbasis = eligible - itc / 2
@@ -124,31 +144,34 @@ def run(inp: dict) -> Result:
             macrs_y = mbasis * sched[op_year]
         sl_y = np.where(op_year <= tx["nonEligibleLifeYears"], (capitalised - eligible) / tx["nonEligibleLifeYears"], 0.0)
         dep = (macrs_y + sl_y) / 4
+        dep[:tenor] += fee / tenor  # loan fee is deducted over the loan, outside the ITC basis
         ti = ebitda - maint - interest - dep
         if tx["lossUse"] == "sponsor":
             tax = np.maximum(ti, 0) * rate_tax
             benefit = np.maximum(-ti, 0) * rate_tax
         else:
-            tax = np.zeros(N)
             benefit = np.zeros(N)
+            cum = np.cumsum(ti.reshape(-1, 4), axis=1)  # income so far in each operating year
+            due = np.zeros_like(cum)
             nol = 0.0
-            for j, x in enumerate(ti):
-                if x <= 0:
-                    nol -= x
-                else:
-                    use = min(nol, x)
-                    nol -= use
-                    tax[j] = (x - use) * rate_tax
+            for yr, ytd in enumerate(cum):
+                inc = np.clip(ytd, 0, None)
+                shelter = np.minimum(nol, tx["nolLimitPct"] * inc)
+                due[yr] = (inc - shelter) * rate_tax
+                nol += max(0.0, -ytd[-1]) - shelter[-1]
+            tax = np.diff(due, axis=1, prepend=0.0).ravel()
         cfads = ebitda - tax - dwc - mmra
         return dict(itc=itc, dep=dep, tax=tax, benefit=benefit, cfads=cfads)
 
     # ---------------- financing (fixed point)
     r = (fi["baseRate"] + fi["margin"] + fi["rateShift"]) / 4
-    tenor = min(N, fi["tenorYears"] * 4)
-    dscr_t = np.where((op_year <= rv["ppaTermYears"]) & (rv["contractedShare"] > 0), fi["dscrContracted"], fi["dscrMerchant"])
+    # each revenue stream is sized at its own ratio, so a mixed quarter gets the revenue-weighted harmonic mean
+    energy_rev = revenue - ra
+    ppa_w = np.clip(np.divide(gen * share * ppa_px, energy_rev, out=np.zeros(N), where=energy_rev > 0), 0, 1)
+    dscr_t = 1 / (ppa_w / fi["dscrContracted"] + (1 - ppa_w) / fi["dscrMerchant"])
     disc = (1 + r) ** -(np.arange(tenor) + 1)
 
-    D = 0.0 if fi["allEquity"] else 0.6 * (hard + soft)
+    D = 0.0 if fi["allEquity"] else start_gearing * (hard + soft)
     uses_total = hard + soft
     dsra0 = 0.0
     interest = np.zeros(N)
@@ -161,7 +184,7 @@ def run(inp: dict) -> Result:
             uses[p] = spend[p] + idc[p] + (fee if p == 0 else 0) + ((dsra0 + wc0) if p == C - 1 else 0)
             bal += g * uses[p]
         new_uses = uses.sum()
-        tb = tax_block(hard + soft + idc.sum() + fee, interest)
+        tb = tax_block(hard + soft + idc.sum(), fee, interest)
         ds_max = np.maximum(tb["cfads"][:tenor], 0) / dscr_t[:tenor]
         cap = float(ds_max @ disc)
         newD = 0.0 if fi["allEquity"] else min(cap, fi["gearingCap"] * new_uses)
@@ -193,7 +216,7 @@ def run(inp: dict) -> Result:
     eq_ops[0] += itc_cash
     eq_cf = np.concatenate([-equity_con, eq_ops])
 
-    ub = tax_block(hard + soft, np.zeros(N))
+    ub = tax_block(hard + soft, 0.0, np.zeros(N))
     proj_ops = ub["cfads"] + ub["benefit"]
     proj_ops[0] += ub["itc"] * tx["itcTransferPrice"]
     proj_con = -spend.copy()
@@ -206,7 +229,7 @@ def run(inp: dict) -> Result:
     e_irr = None if e_irr_q is None else (1 + e_irr_q) ** 4 - 1
     p_irr = None if p_irr_q is None else (1 + p_irr_q) ** 4 - 1
     contrib = np.where(eq_cf < 0, -eq_cf, 0.0)
-    dscr = np.where(ds[:tenor] > 1e-9, tb["cfads"][:tenor] / np.where(ds[:tenor] > 1e-9, ds[:tenor], 1), np.nan)
+    dscr = np.where(ds[:tenor] > 1, tb["cfads"][:tenor] / np.where(ds[:tenor] > 1, ds[:tenor], 1), np.nan)
     cum = np.cumsum(eq_cf)
     pay = next((int(op_year[j - C]) for j in range(C, T) if cum[j] >= 0), None)
     capex_all = np.concatenate([spend, np.zeros(N)])
@@ -236,6 +259,9 @@ def run(inp: dict) -> Result:
         revenue=np.concatenate([np.zeros(C), revenue]),
         cfads=np.concatenate([np.zeros(C), tb["cfads"]]),
         tax=np.concatenate([np.zeros(C), tb["tax"]]),
+        taxBenefit=np.concatenate([np.zeros(C), tb["benefit"]]),
+        ebitda=np.concatenate([np.zeros(C), ebitda]),
+        interest=np.concatenate([np.zeros(C), interest]),
         debtService=np.concatenate([np.zeros(C), ds]),
         equityCashFlow=eq_cf,
         projectCashFlow=proj_cf,
