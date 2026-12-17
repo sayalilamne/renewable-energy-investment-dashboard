@@ -33,7 +33,7 @@ defaults.json ─► Inputs ─► timeline ─► generation ─► revenue ─
 | `timeline.ts` | Builds construction and operating quarters from the financial-close year, build length and delay | |
 | `generation.ts` | Quarterly MWh: capacity × 8760 × CF × seasonal share × degradation × losses × P-value factor | `Z_SCORES`, `exceedanceFactor`, `quarterlyGeneration` |
 | `revenue.ts` | PPA price during the contract, merchant price × capture factor after; resource adequacy | |
-| `costs.ts` | Hard and soft CAPEX, the construction spend curve, quarterly OPEX lines with inflation | `hardCost`, `devSoftCost`, `capexSpend`, `quarterlyOpex` |
+| `costs.ts` | Hard and soft CAPEX, the construction spend curve, quarterly OPEX lines (inflated, except property tax on a declining assessed value) | `hardCost`, `devSoftCost`, `capexSpend`, `quarterlyOpex` |
 | `tax.ts` | Combined federal + California rate, ITC basis reduction, MACRS 5-year and straight-line depreciation, NOLs or sponsor use of losses | `MACRS_5`, `combinedTaxRate`, `taxBasis`, `quarterlyDepreciation`, `runTax` |
 | `debt.ts` | Loan rate (swap + margin), target DSCR by period, sculpting | `loanRate`, `targetDscr`, `sculpt` |
 | `finance.ts` | NPV (end of period), IRR (bisection), quarterly/annual rate conversion | `npv`, `irr`, `annualise`, `quarterly` |
@@ -82,7 +82,7 @@ Debt size depends on interest during construction (IDC), the up-front fee and th
 
 | Command | What runs |
 |---|---|
-| `npm test` | `src/engine/model.test.ts`: 24 Vitest tests |
+| `npm test` | `src/engine/model.test.ts`: 25 Vitest tests |
 | `npm run validate` | `scripts/export-results.ts` writes `validation/ts_results.json` for 12 scenarios. Then `validation/test_model.py` checks each result against the independent NumPy rebuild in `validation/re_model.py` (277 assertions, tolerance 0.01%). |
 
 GitHub Actions runs both on every push to `main` and deploys only if they pass.

@@ -1,4 +1,4 @@
-import { BookOpen, ChevronRight } from 'lucide-react';
+import { ArrowRight, ChevronRight } from 'lucide-react';
 import { Card, PageHead } from '../components/ui';
 import { useStore } from '../state/store';
 import { mult, pct } from '../lib/format';
@@ -14,14 +14,12 @@ function Flow() {
     ['Equity', 'IRR, NPV, MOIC'],
   ];
   return (
-    <div style={{ display: 'flex', alignItems: 'stretch', gap: 6, flexWrap: 'wrap' }} aria-label="Calculation flow">
+    <div className="flow" aria-label="Calculation flow">
       {steps.map(([a, b], n) => (
-        <div key={a} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          {n > 0 && <ChevronRight size={16} color="#9ca3af" />}
-          <div style={{ border: `1.5px solid ${n === 4 ? '#257de0' : '#e6e4de'}`, background: n === 4 ? '#e8f1fc' : '#fff', borderRadius: 10, padding: '10px 14px', minWidth: 120 }}>
-            <div style={{ fontWeight: 650, fontSize: 14 }}>{a}</div>
-            <div className="muted" style={{ fontSize: 12 }}>{b}</div>
-          </div>
+        <div key={a}>
+          <h3>{a}</h3>
+          <p>{b}</p>
+          {n < steps.length - 1 && <ArrowRight size={16} aria-hidden />}
         </div>
       ))}
     </div>
@@ -39,9 +37,9 @@ export default function Methodology() {
     },
     {
       title: '2. Generation and degradation',
-      summary: 'Energy (MWh) per quarter from capacity, capacity factor, seasonal shape and losses.',
+      summary: 'Energy (MWh) per quarter from capacity, gross capacity factor, seasonal shape and losses.',
       formula: 'E_q = MWac × 8,760 h × CF × s_q × (1 − d)^(year − 1) × (1 − availability loss) × (1 − curtailment) × k_P\nk_P50 = 1,  k_P90 = 1 − 1.2816 σ,  k_P99 = 1 − 2.3263 σ',
-      detail: [`s_q is the quarter's share of annual output (20 / 30 / 30 / 20% for California). d = ${pct(i.technical.degradation)}/yr.`, 'P90 means a one-year energy level exceeded 90% of the time. Lenders size or stress debt on it.'],
+      detail: [`s_q is the quarter's share of annual output (20 / 30 / 30 / 20% for California). d = ${pct(i.technical.degradation)}/yr. CF is before availability and curtailment losses; the Technical tab shows the net figure.`, 'P90 means a one-year energy level exceeded 90% of the time. Lenders size or stress debt on it.'],
     },
     {
       title: '3. Revenue',
@@ -51,15 +49,15 @@ export default function Methodology() {
     },
     {
       title: '4. Operating costs and EBITDA',
-      summary: 'O&M, property tax, land, insurance and asset management, each escalated with inflation.',
+      summary: 'O&M, land, insurance and asset management rise with inflation; property tax follows a declining assessed value.',
       formula: 'EBITDA_q = Revenue_q − (O&M + property tax + land + insurance + asset management)_q',
-      detail: ['Property tax is charged on a declining assessed value. California\'s solar exclusion (R&TC s.73) ends on Jan 1, 2027, so a new plant pays it.', 'Inverter replacement in year 15 is pre-funded over the 20 quarters before it, through a major maintenance reserve.'],
+      detail: ['California\'s solar exclusion (R&TC s.73) ends on Jan 1, 2027, so a new plant pays it.', 'Inverter replacement in year 15 is pre-funded over the 20 quarters before it, through a major maintenance reserve.'],
     },
     {
       title: '5. Tax and depreciation',
       summary: 'Federal 21% plus California 8.84% (deductible), on income after interest and MACRS depreciation.',
       formula: 'Combined rate = 8.84% + 21% × (1 − 8.84%) = 27.98%\nTaxable income = EBITDA − maintenance − interest − depreciation\nMACRS basis = eligible cost − 50% × ITC     (5-year: 20 / 32 / 19.2 / 11.52 / 11.52 / 5.76%)',
-      detail: ['The 30% ITC (section 48E) is sold for cash at COD (transferability). Eligibility depends on 2025 OBBBA deadlines, so "No tax credit" is a scenario.', 'Sponsor mode: early tax losses are used right away by the sponsor and paid to equity. They are never counted in CFADS, so lenders do not lend against them.'],
+      detail: ['The 30% ITC (section 48E) is sold for cash at COD (transferability). Under the 2025 OBBBA a project must begin construction by Jul 4, 2026, or be in service by Dec 31, 2027. COD here is Q1 2028, so the base case assumes physical work began by Jul 4, 2026. The full 30% also assumes prevailing wage and apprenticeship rules are met. "No tax credit" shows the result if neither date is met.', 'Sponsor mode: early tax losses are used right away by the sponsor and paid to equity. They are never counted in CFADS, so lenders do not lend against them.'],
     },
     {
       title: '6. CFADS',
@@ -82,13 +80,13 @@ export default function Methodology() {
     {
       title: '9. Returns and valuation',
       summary: 'Project returns ignore financing; equity returns are what the sponsor keeps.',
-      formula: 'Project CF = −CAPEX, then after-tax CFADS (unlevered) + ITC\nEquity CF = −equity contributions, then CFADS − debt service − Δ DSRA + ITC + tax benefit\nNPV = Σ CF_t ÷ (1 + r)^t;  IRR: NPV = 0;  annual = (1 + quarterly)^4 − 1',
-      detail: [`Win or loss = equity IRR − ${pct(i.valuation.equityHurdle, 0)} hurdle (percentage points), and equity NPV ÷ PV of equity invested (%).`, 'Equity multiple = cash returned ÷ cash invested. Payback = first operating year with cumulative equity cash flow ≥ 0.'],
+      formula: 'Project CF = −CAPEX − initial working capital, then after-tax CFADS (unlevered) + ITC\nEquity CF = −equity contributions, then CFADS − debt service − Δ DSRA + ITC + tax benefit\nNPV = Σ CF_t ÷ (1 + r)^t;  IRR: NPV = 0;  annual = (1 + quarterly)^4 − 1',
+      detail: [`Win or loss = equity IRR − ${pct(i.valuation.equityHurdle, 0)} hurdle (percentage points), and equity NPV ÷ PV of equity invested (%).`, 'Equity multiple = cash returned ÷ cash paid in, including later top-ups of the debt service reserve. Payback = first operating year with cumulative equity cash flow ≥ 0.'],
     },
   ];
   return (
     <>
-      <PageHead eyebrow="Methodology" icon={<BookOpen size={14} />} title="How the model works" sub="A quarterly project-finance model with sculpted debt. Open any step for the formula, units and reasoning." />
+      <PageHead eyebrow="Methodology" title="How the model works" sub="A quarterly project-finance model with sculpted debt. Open any step for the formula, units and reasoning." />
       <Card title="Calculation flow" sub="Each block feeds the next; debt is sized from cash flow">
         <Flow />
       </Card>
@@ -96,9 +94,9 @@ export default function Methodology() {
         {blocks.map((b, n) => (
           <details className="learn" key={b.title} open={n === 6}>
             <summary>
-              <ChevronRight size={16} className="chev" />
-              {b.title}
-              <span className="muted" style={{ fontWeight: 400, fontSize: 13 }}>· {b.summary}</span>
+              <ChevronRight size={16} />
+              <b>{b.title}</b>
+              <span>{b.summary}</span>
             </summary>
             <div className="learn-body">
               <div className="formula">{b.formula}</div>
@@ -110,10 +108,11 @@ export default function Methodology() {
         ))}
       </Card>
       <Card title="How the numbers are checked" sub="The model is only trusted when every check passes" className="mt">
-        <div className="learn-body" style={{ paddingLeft: 0 }}>
+        <div className="prose">
           <p>Eleven integrity checks run on every recalculation (sources = uses, cash flow and balance sheet tie-outs, debt roll-forward, CFADS, sculpted DSCR, no negative principal, equity cash flows, IRR). Their status is the badge at the top right.</p>
-          <p>An independent Python rebuild of the model reproduces every quarterly series and KPI of the TypeScript engine to within 0.01% across nine scenarios (208 automated tests). A companion Excel workbook with live formulas matches the engine as well; it is available on request.</p>
-          <p>Simplifications: one senior term loan (construction loan converts at COD), no tax-equity partnership flip, no distribution lock-up modelling, property tax on a straight-line assessed value, state depreciation follows federal.</p>
+          <p>An independent Python rebuild of the model reproduces every quarterly series and KPI of the TypeScript engine to within 0.01% across twelve cases (277 automated tests).</p>
+          <p>Where the base case is generous: the $61/MWh PPA is a North American average, while Berkeley Lab puts recent CAISO contracts at about $25-35/MWh. Curtailment is 2%, against a CAISO solar average of 3.8% in 2025. Merchant sales are about 40% of lifetime revenue, above the 25-30% limit cited by lenders. Links are on the Sources page.</p>
+          <p>Simplifications: one senior term loan (construction loan converts at COD), no tax-equity partnership flip, no distribution lock-up modelling, property tax on a straight-line assessed value, state depreciation follows federal. California does not follow federal bonus depreciation, so the bonus cases are slightly optimistic on state tax.</p>
         </div>
       </Card>
     </>

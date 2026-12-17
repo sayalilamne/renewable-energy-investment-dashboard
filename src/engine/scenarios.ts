@@ -71,7 +71,7 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'no-credit',
     label: 'No tax credit',
-    description: 'Project misses the OBBBA placed-in-service deadline: no ITC',
+    description: 'Project misses both OBBBA deadlines (construction start and in-service): no ITC',
     apply: (i) => {
       i.tax.creditMode = 'NONE';
     },
@@ -177,7 +177,7 @@ export function winLevers(base: Inputs, breakevenPpa: number | null): Lever[] {
     { id: 'capex', label: 'Lower CAPEX', description: 'Installed cost that gives exactly the hurdle return', value: capexCut === null ? 'n/a' : `$${(base.capex.costPerWac * (1 + base.capex.overrunPct + capexCut)).toFixed(2)}/Wac`, equityIrr: hurdle },
     { id: 'gen', label: 'More energy', description: 'Output uplift needed (better site, bifacial modules, less curtailment)', value: cfNeeded === null ? 'n/a' : `${cfNeeded >= 1 ? '+' : ''}${((cfNeeded - 1) * 100).toFixed(0)}%`, equityIrr: hurdle },
     { id: 'ptax', label: 'Property-tax exclusion', description: 'If California\'s solar exclusion still applied (it ends Jan 1, 2027)', value: '', equityIrr: irrWith((i) => { i.opex.propertyTaxRate = 0; }) },
-    { id: 'noDebt', label: 'No project debt', description: 'Removes negative leverage when debt costs more than the project earns', value: '', equityIrr: irrWith((i) => { i.financing.allEquity = true; }) },
+    { id: 'noDebt', label: 'No project debt', description: 'Equity funds everything; helps when debt costs more after tax than the project earns', value: '', equityIrr: irrWith((i) => { i.financing.allEquity = true; }) },
   ];
   return levers;
 }

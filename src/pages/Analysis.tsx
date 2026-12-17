@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
-import { BarChart3, Banknote, Cpu, Landmark, LineChart, ShieldAlert, TrendingUp } from 'lucide-react';
 import type { EChartsOption } from 'echarts';
-import { useStore, type AnalysisTab } from '../state/store';
+import { useStore } from '../state/store';
 import { TABS } from '../components/Shell';
 import { Card, Kpi, PageHead, Segmented } from '../components/ui';
 import { barStyle, C, catAxis, Chart, lineStyle, refLine, valueAxis } from '../components/Chart';
@@ -10,7 +9,6 @@ import { gwh, mult, num, pct, pp, usd, usdM } from '../lib/format';
 import { G } from '../data/glossary';
 import { exceedanceFactor, irr, npv, irrHeatmap, runScenarios, tornado, applyOverride, quickMetrics, type Inputs, type ModelResult } from '../engine';
 
-const ICONS: Record<AnalysisTab, typeof Cpu> = { technical: Cpu, revenue: Banknote, financials: BarChart3, debt: Landmark, returns: TrendingUp, risk: ShieldAlert };
 const $M = (v: number) => `${v < 0 ? '−' : ''}$${Math.abs(v / 1e6).toFixed(0)}M`;
 const tipM = (v: unknown) => (v === null || v === undefined ? '-' : usdM(Number(v), 2));
 
@@ -22,20 +20,16 @@ export default function Analysis() {
     <>
       <PageHead
         eyebrow="Analysis"
-        icon={<LineChart size={14} />}
         title={TABS.find((t) => t.id === tab)!.label}
         sub="Every chart reads from the engine for the selected scenario. Hover for values, click legend items to hide series."
         right={tab !== 'risk' && tab !== 'technical' && tab !== 'returns' ? <Segmented label="Time step" value={g} onChange={setG} options={[{ id: 'annual', label: 'Annual' }, { id: 'quarterly', label: 'Quarterly' }]} /> : undefined}
       />
       <div className="tabs" role="tablist">
-        {TABS.map((t) => {
-          const Icon = ICONS[t.id];
-          return (
-            <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => go('analysis', t.id)}>
-              <Icon size={15} /> {t.label}
-            </button>
-          );
-        })}
+        {TABS.map((t) => (
+          <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => go('analysis', t.id)}>
+            {t.label}
+          </button>
+        ))}
       </div>
       <Body r={result} i={scenarioInputs} g={g} />
     </>
@@ -58,7 +52,7 @@ function Technical({ r, i }: P) {
   const cf = yrs.map((y) => y.generationMWh / (i.project.mwac * 8760));
   return (
     <>
-      <div className="grid g4">
+      <div className="kpis">
         <Kpi label="Year-1 generation" value={gwh(m.year1GenerationMWh)} tip={G.p50} note={i.technical.productionCase} />
         <Kpi label="Net capacity factor, yr 1" value={pct(cf[0])} tip={G.capacityFactor} note="after losses" />
         <Kpi label="Specific yield" value={num(m.year1GenerationMWh / (m.capacityMWdc)) } unit="kWh/kWp" note="year 1, DC basis" />
@@ -71,10 +65,10 @@ function Technical({ r, i }: P) {
             xAxis: catAxis(yrs.map((y) => y.label), { axisLabel: { color: C.ink3, interval: 4 } }),
             yAxis: valueAxis((v) => `${v / 1000}`),
             series: [
-              { name: 'P50', data: p50, ...lineStyle(C.blue) },
-              { name: 'P75', data: at(0.6745), ...lineStyle(C.teal) },
-              { name: 'P90', data: at(1.2816), ...lineStyle(C.violet) },
-              { name: 'P99', data: at(2.3263), ...lineStyle(C.amber) },
+              { name: 'P50', data: p50, ...lineStyle(C.violet) },
+              { name: 'P75', data: at(0.6745), ...lineStyle(C.orange) },
+              { name: 'P90', data: at(1.2816), ...lineStyle(C.plum) },
+              { name: 'P99', data: at(2.3263), ...lineStyle(C.pink) },
             ],
           }} />
         </Card>
@@ -84,7 +78,7 @@ function Technical({ r, i }: P) {
             tooltip: { trigger: 'axis', valueFormatter: (v) => `${num(Number(v))} MWh` },
             xAxis: catAxis(y1.map((p) => `Q${p.calQuarter}`)),
             yAxis: valueAxis((v) => `${v / 1000}k`),
-            series: [{ type: 'bar', name: 'Generation', data: y1.map((p) => p.generationMWh), ...barStyle(C.blue), label: { show: true, position: 'top', formatter: (p: any) => `${(p.value / 1000).toFixed(0)}k`, color: C.ink2, fontSize: 11 } }],
+            series: [{ type: 'bar', name: 'Generation', data: y1.map((p) => p.generationMWh), ...barStyle(C.violet), label: { show: true, position: 'top', formatter: (p: any) => `${(p.value / 1000).toFixed(0)}k`, color: C.ink2, fontSize: 11 } }],
           }} />
         </Card>
         <Card title="Capacity factor over time" sub="Net AC capacity factor falls as modules degrade" className="span2">
@@ -93,7 +87,7 @@ function Technical({ r, i }: P) {
             tooltip: { trigger: 'axis', valueFormatter: (v) => `${Number(v).toFixed(2)}%` },
             xAxis: catAxis(yrs.map((y) => y.label), { axisLabel: { color: C.ink3, interval: 2 } }),
             yAxis: { ...valueAxis((v) => `${v}%`), min: (v: { min: number }) => Math.floor(v.min - 1) },
-            series: [{ name: 'Capacity factor', data: cf.map((x) => +(x * 100).toFixed(3)), ...lineStyle(C.blue), areaStyle: { color: C.blue, opacity: 0.08 } }],
+            series: [{ name: 'Capacity factor', data: cf.map((x) => +(x * 100).toFixed(3)), ...lineStyle(C.violet), areaStyle: { color: C.violet, opacity: 0.08 } }],
           }} />
         </Card>
       </div>
@@ -112,7 +106,7 @@ function Revenue({ r, i, g }: P) {
   const totM = yrs.reduce((a, y) => a + y.revenueMerchant, 0);
   return (
     <>
-      <div className="grid g4">
+      <div className="kpis">
         <Kpi label="Lifetime revenue" value={usdM(totPPA + totM, 0)} note="nominal" />
         <Kpi label="Contracted share" value={pct(totPPA / (totPPA + totM), 0)} tip={G.ppa} note={`${i.revenue.ppaTermYears}-year PPA`} />
         <Kpi label="PPA price" value={usd(i.revenue.ppaPrice, 1)} unit="/MWh" note={`${pct(i.revenue.ppaEscalator)} escalator`} />
@@ -126,8 +120,8 @@ function Revenue({ r, i, g }: P) {
             xAxis: catAxis(rows.map((x) => x.label), { axisLabel: { color: C.ink3, interval: g === 'annual' ? 2 : 'auto' } }),
             yAxis: valueAxis($M),
             series: [
-              { type: 'bar', name: 'PPA (contracted)', stack: 'r', data: rows.map((x) => x.revenuePPA), ...barStyle(C.blue, false) },
-              { type: 'bar', name: 'Merchant', stack: 'r', data: rows.map((x) => x.revenueMerchant), ...barStyle(C.teal) },
+              { type: 'bar', name: 'PPA (contracted)', stack: 'r', data: rows.map((x) => x.revenuePPA), ...barStyle(C.violet) },
+              { type: 'bar', name: 'Merchant', stack: 'r', data: rows.map((x) => x.revenueMerchant), ...barStyle(C.orange) },
             ],
           }} />
         </Card>
@@ -137,8 +131,8 @@ function Revenue({ r, i, g }: P) {
             xAxis: catAxis(priceRows, { axisLabel: { color: C.ink3, interval: g === 'annual' ? 4 : 'auto' } }),
             yAxis: valueAxis((v) => `$${v}`),
             series: [
-              { name: 'PPA price', data: ppaPx.map((p) => (p.contractedMWh > 0 ? p.ppaPrice : null)), ...lineStyle(C.blue) },
-              { name: 'Merchant, realised', data: ppaPx.map((p) => p.merchantPrice), ...lineStyle(C.teal) },
+              { name: 'PPA price', data: ppaPx.map((p) => (p.contractedMWh > 0 ? p.ppaPrice : null)), ...lineStyle(C.violet) },
+              { name: 'Merchant, realised', data: ppaPx.map((p) => p.merchantPrice), ...lineStyle(C.orange) },
             ],
           }} />
         </Card>
@@ -146,8 +140,8 @@ function Revenue({ r, i, g }: P) {
           <Chart label="Lifetime revenue split" option={{
             tooltip: { trigger: 'item', valueFormatter: tipM },
             legend: { bottom: 0, top: 'auto' },
-            series: [{ type: 'pie', radius: ['55%', '78%'], center: ['50%', '45%'], padAngle: 1, itemStyle: { borderRadius: 4, borderColor: '#fff', borderWidth: 2 }, label: { formatter: '{b}\n{d}%', color: C.ink2 },
-              data: [{ name: 'Contracted (PPA)', value: totPPA, itemStyle: { color: C.blue } }, { name: 'Merchant', value: totM, itemStyle: { color: C.teal } }] }],
+            series: [{ type: 'pie', radius: ['55%', '78%'], center: ['50%', '45%'], padAngle: 1, itemStyle: { borderColor: '#fff', borderWidth: 2 }, label: { formatter: '{b}\n{d}%', color: C.ink2 },
+              data: [{ name: 'Contracted (PPA)', value: totPPA, itemStyle: { color: C.violet } }, { name: 'Merchant', value: totM, itemStyle: { color: C.orange } }] }],
           }} />
         </Card>
       </div>
@@ -202,7 +196,7 @@ function Financials({ r, g }: P) {
           </table>
         </Card>
         <Card title="Cash flow waterfall, operating year 2" sub="From revenue to the cash equity keeps in a typical year (USD; year 1 also carries the one-off ITC sale)">
-          <Chart className="chart tall" label="Year one cash flow waterfall" option={{
+          <Chart className="chart tall" label="Cash flow waterfall, operating year 2" option={{
             legend: { show: false },
             tooltip: { trigger: 'axis', formatter: (ps: any) => { const p = ps.find((x: any) => x.seriesName !== 'base' && x.value !== '-'); return p ? `${p.name}<br/>${p.seriesName === 'Decrease' ? '−' : ''}${usdM(p.value, 2)}` : ''; } },
             grid: { left: 8, right: 16, top: 16, bottom: 8, containLabel: true },
@@ -210,7 +204,7 @@ function Financials({ r, g }: P) {
             yAxis: valueAxis($M),
             series: [
               { type: 'bar', name: 'base', stack: 'w', data: base, itemStyle: { color: 'transparent' }, emphasis: { disabled: true } },
-              { type: 'bar', name: 'Increase', stack: 'w', data: up, ...barStyle(C.blue) },
+              { type: 'bar', name: 'Increase', stack: 'w', data: up, ...barStyle(C.violet) },
               { type: 'bar', name: 'Decrease', stack: 'w', data: down, ...barStyle(C.bad) },
             ],
           }} />
@@ -222,10 +216,10 @@ function Financials({ r, g }: P) {
             xAxis: catAxis(opex.map((x) => x.label), { axisLabel: { color: C.ink3, interval: g === 'annual' ? 4 : 'auto' } }),
             yAxis: valueAxis((v) => `$${(v / 1e6).toFixed(1)}M`),
             series: [
-              { type: 'bar', name: 'O&M', stack: 'o', data: opex.map((x) => x.opexOM), ...barStyle(C.blue, false) },
-              { type: 'bar', name: 'Property tax', stack: 'o', data: opex.map((x) => x.opexPropertyTax), ...barStyle(C.amber, false) },
-              { type: 'bar', name: 'Land', stack: 'o', data: opex.map((x) => x.opexLand), ...barStyle(C.teal, false) },
-              { type: 'bar', name: 'Insurance + asset mgmt', stack: 'o', data: opex.map((x) => x.opexInsurance + x.opexAssetMgmt), ...barStyle(C.violet) },
+              { type: 'bar', name: 'O&M', stack: 'o', data: opex.map((x) => x.opexOM), ...barStyle(C.violet) },
+              { type: 'bar', name: 'Land', stack: 'o', data: opex.map((x) => x.opexLand), ...barStyle(C.orange) },
+              { type: 'bar', name: 'Insurance + asset mgmt', stack: 'o', data: opex.map((x) => x.opexInsurance + x.opexAssetMgmt), ...barStyle(C.plum) },
+              { type: 'bar', name: 'Property tax', stack: 'o', data: opex.map((x) => x.opexPropertyTax), ...barStyle(C.pink) },
             ],
           }} />
         </Card>
@@ -235,7 +229,7 @@ function Financials({ r, g }: P) {
             tooltip: { trigger: 'axis', valueFormatter: tipM },
             xAxis: catAxis(cf.map((x) => x.label), { axisLabel: { color: C.ink3, interval: 4 } }),
             yAxis: valueAxis($M),
-            series: [{ type: 'bar', name: 'Project cash flow', data: cf.map((x) => ({ value: x.projectCashFlow, itemStyle: { color: x.projectCashFlow >= 0 ? C.blue : C.bad, borderRadius: x.projectCashFlow >= 0 ? [4, 4, 0, 0] : [0, 0, 4, 4] } })), barMaxWidth: 24 }],
+            series: [{ type: 'bar', name: 'Project cash flow', data: cf.map((x) => ({ value: x.projectCashFlow, itemStyle: { color: x.projectCashFlow >= 0 ? C.violet : C.bad } })), barMaxWidth: 24 }],
           }} />
         </Card>
       </div>
@@ -254,7 +248,7 @@ function Debt({ r, i, g }: P) {
   const loanRows = rows.slice(0, g === 'annual' ? i.financing.tenorYears + 1 : tenorQ);
   return (
     <>
-      <div className="grid g4">
+      <div className="kpis">
         <Kpi label="Debt capacity" value={usdM(m.debt)} tip={G.sculpting} note={`${pct(m.gearing, 0)} of uses`} />
         <Kpi label="Min / avg DSCR" value={`${mult(m.minDscr)} / ${mult(m.avgDscr)}`} tip={G.dscr} note={`target ${mult(i.financing.dscrContracted)}`} />
         <Kpi label="LLCR" value={mult(m.llcr)} tip={G.llcr} note="at COD" />
@@ -268,8 +262,8 @@ function Debt({ r, i, g }: P) {
             xAxis: catAxis(loanRows.map((x) => x.label), { axisLabel: { color: C.ink3, interval: g === 'annual' ? 2 : 'auto' } }),
             yAxis: valueAxis((v) => `$${(v / 1e6).toFixed(0)}M`),
             series: [
-              { type: 'bar', name: 'Interest', stack: 'd', data: loanRows.map((x) => x.interest), ...barStyle(C.violet, false) },
-              { type: 'bar', name: 'Principal', stack: 'd', data: loanRows.map((x) => x.principal), ...barStyle(C.blue) },
+              { type: 'bar', name: 'Interest', stack: 'd', data: loanRows.map((x) => x.interest), ...barStyle(C.plum) },
+              { type: 'bar', name: 'Principal', stack: 'd', data: loanRows.map((x) => x.principal), ...barStyle(C.violet) },
             ],
           }} />
         </Card>
@@ -280,7 +274,7 @@ function Debt({ r, i, g }: P) {
             tooltip: { trigger: 'axis', valueFormatter: tipM },
             xAxis: catAxis(bal.map((b) => b.label), { axisLabel: { color: C.ink3, interval: g === 'annual' ? 4 : 'auto' } }),
             yAxis: valueAxis($M),
-            series: [{ name: 'Debt outstanding', data: bal.map((b) => b.v), ...lineStyle(C.blue), areaStyle: { color: C.blue, opacity: 0.08 } }],
+            series: [{ name: 'Debt outstanding', data: bal.map((b) => b.v), ...lineStyle(C.violet), areaStyle: { color: C.violet, opacity: 0.08 } }],
           }} />
         </Card>
         <Card title="DSCR over the loan life" sub={`${g === 'annual' ? 'Annual' : 'Quarterly'} coverage against target, lock-up and default levels`} className="span2">
@@ -291,7 +285,7 @@ function Debt({ r, i, g }: P) {
             xAxis: catAxis((g === 'annual' ? rows : ops.map((p) => ({ label: `${p.calYear} Q${p.calQuarter}` }))).map((x) => x.label).slice(0, g === 'annual' ? i.financing.tenorYears : tenorQ), { axisLabel: { color: C.ink3 } }),
             yAxis: { ...valueAxis((v) => `${v.toFixed(2)}x`), min: 0.9 },
             series: [{
-              name: 'DSCR', data: dscr.slice(0, g === 'annual' ? i.financing.tenorYears : tenorQ), ...lineStyle(C.blue), showSymbol: g === 'annual',
+              name: 'DSCR', data: dscr.slice(0, g === 'annual' ? i.financing.tenorYears : tenorQ), ...lineStyle(C.violet), showSymbol: g === 'annual',
               markLine: { silent: true, symbol: 'none', lineStyle: { type: [6, 4], width: 1.5, color: C.ink3 }, label: { position: 'insideEndTop', color: C.ink2, fontSize: 11 },
                 data: [
                   { yAxis: i.financing.dscrContracted, label: { formatter: `Target ${mult(i.financing.dscrContracted)}` } },
@@ -319,7 +313,7 @@ function Returns({ r, i }: P) {
   const qIrr = irr(eq);
   return (
     <>
-      <div className="grid g4">
+      <div className="kpis">
         <Kpi label="Equity IRR" value={pct(m.equityIrr)} tone={m.verdict === 'win' ? 'pos' : 'neg'} tip={G.irrEquity} note={`${pp(m.irrSpread)} vs ${pct(i.valuation.equityHurdle, 0)}`} />
         <Kpi label="Project IRR" value={pct(m.projectIrr)} tip={G.irrProject} note="after tax, unlevered" />
         <Kpi label="Equity NPV" value={usdM(m.equityNpv)} tone={m.equityNpv >= 0 ? 'pos' : 'neg'} tip={G.npv} note={`${(m.npvToEquity * 100).toFixed(0)}% of equity`} />
@@ -327,7 +321,7 @@ function Returns({ r, i }: P) {
         <Kpi label="Project NPV" value={usdM(m.projectNpv)} tone={m.projectNpv >= 0 ? 'pos' : 'neg'} note={`at ${pct(i.valuation.projectDiscountRate, 0)} WACC`} />
         <Kpi label="LCOE" value={usd(m.lcoe, 1)} unit="/MWh" tip={G.lcoe} note="pre-tax, pre-incentive" />
         <Kpi label="Break-even PPA" value={m.breakevenPpa === null ? 'n/a' : usd(m.breakevenPpa, 1)} unit="/MWh" tip={G.breakeven} note={`vs ${usd(i.revenue.ppaPrice)} assumed`} />
-        <Kpi label="Equity invested" value={usdM(m.equityInvested)} note={`${usdM(r.sourcesUses.itcProceeds)} back via ITC at COD`} />
+        <Kpi label="Equity invested" value={usdM(r.sourcesUses.equity)} note={`${usdM(r.sourcesUses.itcProceeds)} back via ITC at COD`} />
       </div>
       <div className="grid g2 mt">
         <Card title="Equity cash flows" sub="Contributions in construction, then distributions (USD per year)">
@@ -336,7 +330,7 @@ function Returns({ r, i }: P) {
             tooltip: { trigger: 'axis', valueFormatter: tipM },
             xAxis: catAxis(yrs.map((y) => y.label), { axisLabel: { color: C.ink3, interval: 4 } }),
             yAxis: valueAxis($M),
-            series: [{ type: 'bar', name: 'Equity cash flow', data: yrs.map((y) => ({ value: y.equityCashFlow, itemStyle: { color: y.equityCashFlow >= 0 ? C.violet : C.bad, borderRadius: y.equityCashFlow >= 0 ? [4, 4, 0, 0] : [0, 0, 4, 4] } })), barMaxWidth: 24 }],
+            series: [{ type: 'bar', name: 'Equity cash flow', data: yrs.map((y) => ({ value: y.equityCashFlow, itemStyle: { color: y.equityCashFlow >= 0 ? C.plum : C.bad } })), barMaxWidth: 24 }],
           }} />
         </Card>
         <Card title="Cumulative equity cash flow" sub="Payback is where the line crosses zero (USD)">
@@ -345,7 +339,7 @@ function Returns({ r, i }: P) {
             tooltip: { trigger: 'axis', valueFormatter: tipM },
             xAxis: catAxis(yrs.map((y) => y.label), { axisLabel: { color: C.ink3, interval: 4 } }),
             yAxis: valueAxis($M),
-            series: [{ name: 'Cumulative', data: cumul, ...lineStyle(C.violet), areaStyle: { color: C.violet, opacity: 0.08 }, markLine: refLine(0, 'Payback line') }],
+            series: [{ name: 'Cumulative', data: cumul, ...lineStyle(C.plum), areaStyle: { color: C.plum, opacity: 0.08 }, markLine: refLine(0, 'Payback line') }],
           }} />
         </Card>
         <Card title="Valuation: equity NPV vs discount rate" sub="Where the curve crosses zero is the equity IRR; the dashed line is the hurdle" className="span2">
@@ -354,7 +348,7 @@ function Returns({ r, i }: P) {
             tooltip: { trigger: 'axis', valueFormatter: tipM },
             xAxis: catAxis(rates.map((x) => `${x}%`), { name: 'discount rate', nameLocation: 'middle', nameGap: 26, nameTextStyle: { color: C.ink3 } }),
             yAxis: valueAxis($M),
-            series: [{ name: 'Equity NPV', data: profile, ...lineStyle(C.violet), showSymbol: true,
+            series: [{ name: 'Equity NPV', data: profile, ...lineStyle(C.plum), showSymbol: true,
               markLine: { silent: true, symbol: 'none', lineStyle: { type: [6, 4], width: 1.5, color: C.ink3 }, label: { color: C.ink2, fontSize: 11 }, data: [{ xAxis: `${Math.round(i.valuation.equityHurdle * 100)}%`, label: { formatter: `Hurdle ${pct(i.valuation.equityHurdle, 0)}` } }, { yAxis: 0, label: { formatter: '' } }] } }],
           }} />
           <div className="legend-note">Equity IRR {qIrr === null ? 'n/a' : pct(Math.pow(1 + qIrr, 4) - 1)}: the discount rate at which NPV is zero.</div>
@@ -386,21 +380,21 @@ function Risk({ i }: P) {
             yAxis: catAxis([...bars].reverse().map((b) => `${b.label}  (${b.lowLabel} / ${b.highLabel})`)),
             xAxis: valueAxis((v) => `${v > 0 ? '+' : ''}${v}`),
             series: [
-              { type: 'bar', name: 'Adverse case', stack: 't', data: [...bars].reverse().map((b) => +(((b.low ?? 0) - base) * 100).toFixed(2)), itemStyle: { color: C.bad, borderRadius: 4 }, barMaxWidth: 18 },
-              { type: 'bar', name: 'Favourable case', stack: 't2', barGap: '-100%', data: [...bars].reverse().map((b) => +(((b.high ?? 0) - base) * 100).toFixed(2)), itemStyle: { color: C.blue, borderRadius: 4 }, barMaxWidth: 18 },
+              { type: 'bar', name: 'Adverse case', stack: 't', data: [...bars].reverse().map((b) => +(((b.low ?? 0) - base) * 100).toFixed(2)), itemStyle: { color: C.bad }, barMaxWidth: 18 },
+              { type: 'bar', name: 'Favourable case', stack: 't2', barGap: '-100%', data: [...bars].reverse().map((b) => +(((b.high ?? 0) - base) * 100).toFixed(2)), itemStyle: { color: C.violet }, barMaxWidth: 18 },
             ],
           }} />
-          <div className="legend-note">Leverage inputs (tenor, DSCR, rates) can move the "wrong" way here: when the project earns less than debt costs, more debt lowers equity returns (negative leverage).</div>
+          <div className="legend-note">Leverage inputs (tenor, DSCR, rates) can move the "wrong" way here: when the project earns less than debt costs after tax, more debt lowers equity returns (negative leverage).</div>
         </Card>
-        <Card title="Equity IRR heatmap: PPA price × CAPEX" sub={`Blue cells clear the ${pct(i.valuation.equityHurdle, 0)} hurdle; red cells miss it. Current case is the centre column, $${i.revenue.ppaPrice.toFixed(0)} row`}>
+        <Card title="Equity IRR heatmap: PPA price × CAPEX" sub={`Violet cells clear the ${pct(i.valuation.equityHurdle, 0)} hurdle; terracotta cells miss it. Current case is the centre column, $${i.revenue.ppaPrice.toFixed(0)} row`}>
           <Chart className="chart tall" label="Equity IRR heatmap by PPA price and CAPEX" option={{
             tooltip: { trigger: 'item', formatter: (p: any) => `PPA $${(i.revenue.ppaPrice * (1 + ppaSteps[p.value[1]])).toFixed(0)}/MWh, CAPEX ${capexSteps[p.value[0]] >= 0 ? '+' : ''}${capexSteps[p.value[0]] * 100}%<br/>Equity IRR ${p.value[2]}%` },
             grid: { left: 8, right: 16, top: 8, bottom: 56, containLabel: true },
             xAxis: { type: 'category', data: capexSteps.map((c) => `${c > 0 ? '+' : ''}${c * 100}%`), name: 'CAPEX change', nameLocation: 'middle', nameGap: 26, axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: C.ink3 } },
             yAxis: { type: 'category', data: ppaSteps.map((p) => `$${(i.revenue.ppaPrice * (1 + p)).toFixed(0)}`), name: 'PPA $/MWh', axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: C.ink3 } },
             visualMap: { type: 'piecewise', orient: 'horizontal', left: 'center', bottom: 0, itemWidth: 12, itemHeight: 10, textStyle: { color: C.ink3, fontSize: 11 },
-              pieces: [{ lt: hurdle - 4, color: '#e1615f', label: `< ${hurdle - 4}%` }, { gte: hurdle - 4, lt: hurdle, color: '#f2b8b5', label: `${hurdle - 4}-${hurdle}%` }, { gte: hurdle, lt: hurdle + 3, color: '#9dc8f7', label: `${hurdle}-${hurdle + 3}%` }, { gte: hurdle + 3, color: '#257de0', label: `> ${hurdle + 3}%` }] },
-            series: [{ type: 'heatmap', data: heatData, itemStyle: { borderColor: '#fff', borderWidth: 2, borderRadius: 4 }, label: { show: true, formatter: (p: any) => `${p.value[2]}%`, color: C.ink, fontSize: 11 } }],
+              pieces: [{ lt: hurdle - 4, color: '#e58f7f', label: `< ${hurdle - 4}%` }, { gte: hurdle - 4, lt: hurdle, color: '#f6d3cb', label: `${hurdle - 4}-${hurdle}%` }, { gte: hurdle, lt: hurdle + 3, color: '#ded5ea', label: `${hurdle}-${hurdle + 3}%` }, { gte: hurdle + 3, color: '#b3a1d0', label: `> ${hurdle + 3}%` }] },
+            series: [{ type: 'heatmap', data: heatData, itemStyle: { borderColor: '#fff', borderWidth: 2 }, label: { show: true, formatter: (p: any) => `${p.value[2]}%`, color: C.ink, fontSize: 11 } }],
           }} />
           <div className="legend-note">Range shown: {Math.min(...vals).toFixed(1)}% to {Math.max(...vals).toFixed(1)}%.</div>
         </Card>
@@ -420,7 +414,7 @@ function Risk({ i }: P) {
           </table>
         </Card>
         <Card title="Scenario comparison" sub="Base (post-2027), pre-2027 build, best cases, upside, downside, no tax credit and P90/P99 energy" className="span2">
-          <div style={{ overflowX: 'auto' }}>
+          <div className="table-scroll">
             <table className="tbl">
               <thead><tr><th>Scenario</th><th>What changes</th><th className="num">Equity IRR</th><th className="num">vs hurdle</th><th className="num">NPV / equity</th><th className="num">Debt</th><th className="num">Min DSCR</th><th className="num">Project IRR</th></tr></thead>
               <tbody>

@@ -191,7 +191,7 @@ export function runModel(i: Inputs, opts: { breakeven?: boolean } = { breakeven:
         debtClosing: debtBal,
         dsraBalance: prevDsra,
         equityCashFlow: -construction.equity[p],
-        projectCashFlow: -spend[p],
+        projectCashFlow: -spend[p] - wcFunding,
         ppeNet: ppe,
         workingCapital: prevWc,
         mmraBalance: 0,

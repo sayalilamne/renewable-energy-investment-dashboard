@@ -3,17 +3,17 @@ import * as echarts from 'echarts';
 import type { EChartsOption } from 'echarts';
 
 export const C = {
-  blue: '#257de0',
-  teal: '#00b894',
-  violet: '#6a4ce2',
-  amber: '#f2a600',
-  good: '#0aac23',
-  bad: '#dc3c3d',
-  ink: '#14213d',
-  ink2: '#4b5563',
-  ink3: '#6b7280',
-  grid: '#ecebe6',
-  axis: '#d6d3cc',
+  violet: '#8a70b5', // contracted revenue, debt, project cash flow
+  orange: '#c9781a', // merchant revenue
+  plum: '#5a3d92', // equity and valuation
+  pink: '#d66a8c', // tax credit, property tax
+  good: '#8a70b5', // clears the hurdle
+  bad: '#c8452f', // misses the hurdle
+  ink: '#111111',
+  ink2: '#333333',
+  ink3: '#6b6b6b',
+  grid: '#eeeae5',
+  axis: '#8b857d',
   surface: '#ffffff',
 };
 
@@ -28,13 +28,13 @@ export function baseOption(o: EChartsOption): EChartsOption {
     grid: { left: 8, right: 16, top: 36, bottom: 8, containLabel: true },
     tooltip: {
       trigger: 'axis',
-      backgroundColor: '#14213d',
+      backgroundColor: '#111',
       borderWidth: 0,
       textStyle: { color: '#fff', fontFamily, fontSize: 12 },
       axisPointer: { type: 'line', lineStyle: { color: C.axis } },
       confine: true,
     },
-    legend: { top: 0, left: 0, icon: 'roundRect', itemWidth: 12, itemHeight: 8, textStyle: { color: C.ink2, fontSize: 12 } },
+    legend: { top: 0, left: 0, icon: 'circle', itemWidth: 10, itemHeight: 10, textStyle: { color: C.ink2, fontSize: 13 } },
     ...o,
   };
 }
@@ -58,9 +58,9 @@ export const catAxis = (data: (string | number)[], extra: Record<string, unknown
   ...extra,
 });
 
-/** Bars: thin, rounded data end. */
-export const barStyle = (color: string, stackTop = true) => ({
-  itemStyle: { color, borderRadius: stackTop ? [4, 4, 0, 0] : 0, borderColor: C.surface, borderWidth: 1 },
+/** Bars: thin and flat. */
+export const barStyle = (color: string) => ({
+  itemStyle: { color, borderColor: C.surface, borderWidth: 1 },
   barMaxWidth: 24,
 });
 

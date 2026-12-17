@@ -1,17 +1,9 @@
-import { useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, CheckCircle2, ChevronDown, LayoutDashboard, Library, LineChart, SlidersHorizontal, Sun, Users, XCircle } from 'lucide-react';
-import { useStore, type AnalysisTab, type PageId } from '../state/store';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react';
+import { useStore, type AnalysisTab } from '../state/store';
 import { SCENARIOS } from '../engine';
 import { ROLES } from '../data/roles';
-
-export const STOPS: { id: PageId; label: string; icon: typeof Users; sub: string }[] = [
-  { id: 'perspective', label: 'Perspective', icon: Users, sub: 'Choose whose view you want' },
-  { id: 'executive', label: 'Executive Summary', icon: LayoutDashboard, sub: 'The verdict and headline numbers' },
-  { id: 'assumptions', label: 'Assumptions', icon: SlidersHorizontal, sub: 'Every input, sourced or illustrative' },
-  { id: 'methodology', label: 'Methodology', icon: BookOpen, sub: 'How the model works' },
-  { id: 'analysis', label: 'Analysis', icon: LineChart, sub: 'Interactive charts' },
-  { id: 'sources', label: 'Sources & Citations', icon: Library, sub: 'Where every number comes from' },
-];
+import { STOPS } from './Stepper';
 
 export const TABS: { id: AnalysisTab; label: string }[] = [
   { id: 'technical', label: 'Technical' },
@@ -22,104 +14,56 @@ export const TABS: { id: AnalysisTab; label: string }[] = [
   { id: 'risk', label: 'Risk & scenarios' },
 ];
 
-export function Rail() {
-  const { page, go, tab } = useStore();
-  const idx = STOPS.findIndex((s) => s.id === page);
+/** Scenario, chosen perspective and model checks. Sits under the section line on every page but the first. */
+export function ControlBar() {
+  const { page, scenarioId, setScenarioId, result, role, go } = useStore();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const failed = result.checks.filter((c) => !c.passed);
+  const r = ROLES.find((x) => x.id === role);
+
+  // Sticky content below the bar needs its height.
+  useEffect(() => {
+    const ro = new ResizeObserver(() => document.documentElement.style.setProperty('--bar', `${ref.current?.offsetHeight ?? 0}px`));
+    ro.observe(ref.current!);
+    return () => ro.disconnect();
+  }, []);
+
   return (
-    <nav className="rail" aria-label="Dashboard sections">
-      <div className="brand">
-        <div className="brand-mark">
-          <Sun size={18} />
-        </div>
-        <div>
-          <div className="brand-name">RE Investment Intelligence</div>
-          <div className="brand-sub">100 MWac solar · California</div>
-        </div>
-      </div>
-      {STOPS.map((s, i) => (
-        <div key={s.id} style={{ display: 'contents' }}>
-          {i > 0 && (
-            <div className="rail-arrow" aria-hidden>
-              <ArrowDown size={12} />
-            </div>
-          )}
-          <button className={`rail-step ${i < idx ? 'done' : ''}`} aria-current={page === s.id ? 'page' : undefined} onClick={() => go(s.id)} title={s.sub}>
-            <span className="num">{i + 1}</span>
-            <s.icon size={16} />
-            <span className="txt">{s.label}</span>
+    <div className="bar" ref={ref}>
+      <div className="wrap bar-in">
+        {page !== 'sources' && page !== 'methodology' && (
+          <label className="scen-select" title={SCENARIOS.find((s) => s.id === scenarioId)?.description}>
+            <span>Scenario</span>
+            <select value={scenarioId} onChange={(e) => setScenarioId(e.target.value)} aria-label="Scenario">
+              {SCENARIOS.map((s) => (
+                <option key={s.id} value={s.id}>{s.label}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        <div className="spacer" />
+        {r && <button className="pill" onClick={() => go('perspective')} title="Change perspective">{r.title} view</button>}
+        <div className="checks">
+          <button className={`pill ${failed.length ? 'bad' : ''}`} onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+            {failed.length ? <X size={14} /> : <Check size={14} />}
+            {failed.length ? `${failed.length} model check${failed.length > 1 ? 's' : ''} failing` : `${result.checks.length}/${result.checks.length} model checks pass`}
           </button>
-          {s.id === 'analysis' && page === 'analysis' && (
-            <div className="rail-sub">
-              {TABS.map((t) => (
-                <button key={t.id} aria-current={tab === t.id} onClick={() => go('analysis', t.id)}>
-                  {t.label}
-                </button>
+          {open && (
+            <div className="checks-pop">
+              <h3 style={{ marginBottom: 10 }}>Model integrity checks</h3>
+              {result.checks.map((c) => (
+                <div className="check-row" key={c.id}>
+                  {c.passed ? <Check size={14} /> : <X size={14} color="#c8452f" />}
+                  <div>
+                    <b>{c.label}</b>
+                    <div className="muted">{c.detail}</div>
+                  </div>
+                </div>
               ))}
             </div>
           )}
         </div>
-      ))}
-      <div className="rail-foot">
-        <span>Hypothetical, educational model. Not investment advice.</span>
-      </div>
-    </nav>
-  );
-}
-
-export function TopBar() {
-  const { page, scenarioId, setScenarioId, result, role, go } = useStore();
-  const [open, setOpen] = useState(false);
-  const failed = result.checks.filter((c) => !c.passed);
-  const stop = STOPS.find((s) => s.id === page)!;
-  const r = ROLES.find((x) => x.id === role);
-  return (
-    <div className="topbar">
-      <div className="crumbs">
-        {STOPS.map((s, i) => (
-          <span key={s.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            {i > 0 && <ArrowRight size={11} />}
-            {s.id === stop.id ? <b>{s.label}</b> : <span>{s.label}</span>}
-          </span>
-        ))}
-      </div>
-      <div className="spacer" />
-      {page !== 'perspective' && page !== 'sources' && page !== 'methodology' && (
-        <label className="scen-select" title={SCENARIOS.find((s) => s.id === scenarioId)?.description}>
-          <span>Scenario</span>
-          <select value={scenarioId} onChange={(e) => setScenarioId(e.target.value)} aria-label="Scenario">
-            {SCENARIOS.map((s) => (
-              <option key={s.id} value={s.id}>{s.label}</option>
-            ))}
-          </select>
-          <ChevronDown size={13} />
-        </label>
-      )}
-      {r && (
-        <button className="role-pill" onClick={() => go('perspective')} title="Change perspective">
-          <Users size={13} /> {r.title}
-        </button>
-      )}
-      <div className="checks">
-        <button className={`tag ${failed.length ? 'bad' : 'good'}`} onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-          {failed.length ? <XCircle size={12} /> : <CheckCircle2 size={12} />}
-          {failed.length ? `${failed.length} model check${failed.length > 1 ? 's' : ''} failing` : `${result.checks.length}/${result.checks.length} model checks pass`}
-        </button>
-        {open && (
-          <div className="card checks-pop">
-            <div className="card-title" style={{ marginBottom: 8 }}>
-              Model integrity checks
-            </div>
-            {result.checks.map((c) => (
-              <div className="check-row" key={c.id}>
-                {c.passed ? <CheckCircle2 size={14} color="#0aac23" /> : <XCircle size={14} color="#dc3c3d" />}
-                <div>
-                  <div style={{ fontWeight: 600 }}>{c.label}</div>
-                  <div className="muted">{c.detail}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
     </div>
   );
@@ -133,23 +77,15 @@ export function PageNav() {
   return (
     <nav className="page-nav" aria-label="Previous and next section">
       {prev ? (
-        <button className="btn" onClick={() => go(prev.id)}>
-          <ArrowLeft size={16} />
-          <span className="lbl">
-            <small>Back</small>
-            {prev.label}
-          </span>
+        <button className="btn" onClick={() => go(prev.id)} aria-label={`Back to ${prev.label}`}>
+          <ArrowLeft size={17} /> {prev.label}
         </button>
       ) : (
         <span />
       )}
       {next && (
-        <button className="btn primary next" onClick={() => go(next.id)}>
-          <span className="lbl">
-            <small style={{ color: '#cbd5e1' }}>Next</small>
-            {next.label}
-          </span>
-          <ArrowRight size={16} />
+        <button className="btn primary" onClick={() => go(next.id)} aria-label={`Next: ${next.label}`}>
+          {next.label} <ArrowRight size={17} />
         </button>
       )}
     </nav>

@@ -196,7 +196,9 @@ def run(inp: dict) -> Result:
     ub = tax_block(hard + soft, np.zeros(N))
     proj_ops = ub["cfads"] + ub["benefit"]
     proj_ops[0] += ub["itc"] * tx["itcTransferPrice"]
-    proj_cf = np.concatenate([-spend, proj_ops])
+    proj_con = -spend.copy()
+    proj_con[-1] -= wc0  # opening working capital is paid in at COD and released in the last quarter
+    proj_cf = np.concatenate([proj_con, proj_ops])
 
     # ---------------- metrics
     hq, pq = q_rate(va["equityHurdle"]), q_rate(va["projectDiscountRate"])

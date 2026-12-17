@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_INPUTS, runModel, SCENARIOS, applyOverride, tornado } from './index';
 import { irr, npv } from './finance';
+import { loanRate } from './debt';
+import { combinedTaxRate } from './tax';
 
 describe('finance helpers', () => {
   it('IRR of a simple bond is its coupon', () => {
@@ -58,11 +60,15 @@ describe('sensitivities move in the expected direction', () => {
       expect(bar.low!).toBeLessThanOrEqual(base + 1e-9);
     });
   }
-  // Leverage only helps equity when the project earns more than debt costs. In the base case the
-  // project IRR is below the loan rate, so more debt (longer tenor, lower DSCR) LOWERS equity IRR.
-  it('negative leverage: more debt lowers equity IRR when project IRR < cost of debt', () => {
+  it('with no debt, equity IRR equals project IRR', () => {
+    const r = runModel(applyOverride(DEFAULT_INPUTS, (i) => { i.financing.allEquity = true; }), { breakeven: false }).metrics;
+    expect(r.equityIrr!).toBeCloseTo(r.projectIrr!, 9);
+  });
+  // Leverage only helps equity when the project earns more, after tax, than debt costs after tax. In the base
+  // case it does not, so more debt (longer tenor, lower DSCR) LOWERS equity IRR.
+  it('negative leverage: more debt lowers equity IRR when project IRR < after-tax cost of debt', () => {
     const m = runModel(structuredClone(DEFAULT_INPUTS), { breakeven: false }).metrics;
-    const kd = DEFAULT_INPUTS.financing.baseRate + DEFAULT_INPUTS.financing.margin;
+    const kd = loanRate(DEFAULT_INPUTS) * 4 * (1 - combinedTaxRate(DEFAULT_INPUTS));
     const t = tornado(DEFAULT_INPUTS).find((b) => b.id === 'tenor')!;
     if (m.projectIrr! < kd) expect(t.high!).toBeLessThan(t.low!);
     else expect(t.high!).toBeGreaterThan(t.low!);

@@ -1,12 +1,9 @@
-import { useState } from 'react';
-import { HardHat, Landmark, Receipt, RotateCcw, SlidersHorizontal, Sun, Zap } from 'lucide-react';
+import { useState, type CSSProperties } from 'react';
 import { useStore } from '../state/store';
 import { DEFAULT_INPUTS } from '../engine';
 import { GROUPS, getPath, setPath, type Field } from '../data/inputMeta';
 import { Card, Kpi, PageHead } from '../components/ui';
 import { mult, pct, pp, usdM } from '../lib/format';
-
-const ICONS: Record<string, typeof Sun> = { Sun, HardHat, Zap, Landmark, Receipt };
 
 export default function Assumptions() {
   const { inputs, setInputs, reset, result, scenarioId, edited } = useStore();
@@ -25,43 +22,41 @@ export default function Assumptions() {
     <>
       <PageHead
         eyebrow="Assumptions"
-        icon={<SlidersHorizontal size={14} />}
         title="Change an input, watch the deal move"
-        sub="Every chart and KPI recalculates instantly from the same engine. Blue S tags are sourced from public data; amber I tags are illustrative."
+        sub="Every chart and KPI recalculates instantly from the same engine. S marks an input sourced from public data; I marks an illustrative one."
         right={
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-            <label className="tag" style={{ cursor: 'pointer', padding: '5px 10px' }}>
-              <input type="checkbox" checked={advanced} onChange={(e) => setAdvanced(e.target.checked)} style={{ margin: 0 }} /> Show advanced inputs
+          <div className="row">
+            <label className="check">
+              <input type="checkbox" checked={advanced} onChange={(e) => setAdvanced(e.target.checked)} /> Show advanced inputs
             </label>
             <button className="btn" onClick={doReset} disabled={!edited}>
-              <RotateCcw size={15} /> Reset to default
+              Reset to default
             </button>
           </div>
         }
       />
       {toast && (
-        <div className="tag good" role="status" style={{ marginBottom: 12, padding: '6px 12px', fontSize: 12.5 }}>
+        <div className="note" role="status">
           {toast}
         </div>
       )}
       {scenarioId !== 'base' && (
-        <div className="tag warn" style={{ marginBottom: 12, padding: '6px 12px', fontSize: 12.5 }}>
+        <div className="note">
           The {scenarioId} scenario is applied on top of these inputs. Results below include it.
         </div>
       )}
 
-      <div className="grid g4" style={{ position: 'sticky', top: 64, zIndex: 3 }}>
-        <Kpi label="Equity IRR" value={pct(m.equityIrr)} tone={win ? 'pos' : 'neg'} note={`${pp(m.irrSpread)} vs hurdle`} accent />
-        <Kpi label="Equity NPV" value={usdM(m.equityNpv)} tone={m.equityNpv >= 0 ? 'pos' : 'neg'} note={`${(m.npvToEquity * 100).toFixed(0)}% of equity`} accent />
-        <Kpi label="Debt capacity" value={usdM(m.debt)} note={`${pct(m.gearing, 0)} gearing`} accent />
-        <Kpi label="Minimum DSCR" value={mult(m.minDscr)} note={`LLCR ${mult(m.llcr)}`} accent />
+      <div className="kpis kpi-strip">
+        <Kpi label="Equity IRR" value={pct(m.equityIrr)} tone={win ? 'pos' : 'neg'} note={`${pp(m.irrSpread)} vs hurdle`} />
+        <Kpi label="Equity NPV" value={usdM(m.equityNpv)} tone={m.equityNpv >= 0 ? 'pos' : 'neg'} note={`${(m.npvToEquity * 100).toFixed(0)}% of equity`} />
+        <Kpi label="Debt capacity" value={usdM(m.debt)} note={`${pct(m.gearing, 0)} gearing`} />
+        <Kpi label="Minimum DSCR" value={mult(m.minDscr)} note={`LLCR ${mult(m.llcr)}`} />
       </div>
 
       <div className="grid g2 mt">
         {GROUPS.map((g) => {
-          const Icon = ICONS[g.icon];
           return (
-            <Card key={g.id} title={g.title} icon={<Icon size={16} color="#257de0" />}>
+            <Card key={g.id} title={g.title}>
               {g.fields
                 .filter((f) => advanced || !f.advanced)
                 .map((f) => (
@@ -103,9 +98,9 @@ function FieldRow({ f, value, def, onChange }: { f: Field; value: any; def: any;
       </label>
       <div className="field-value">
         <input id={f.path} type="number" value={shown} step={f.step} min={f.min} max={f.max} onChange={(e) => set(parseFloat(e.target.value))} />
-        <span className="muted" style={{ fontSize: 12, fontWeight: 500, minWidth: 70 }}>{f.unit}</span>
+        <span className="unit">{f.unit}</span>
       </div>
-      <input type="range" aria-label={`${f.label} slider`} min={f.min} max={f.max} step={f.step} value={shown} onChange={(e) => set(parseFloat(e.target.value))} />
+      <input type="range" aria-label={`${f.label} slider`} min={f.min} max={f.max} step={f.step} value={shown} style={{ '--p': `${Math.max(0, Math.min(100, (100 * (shown - f.min!)) / (f.max! - f.min!)))}%` } as CSSProperties} onChange={(e) => set(parseFloat(e.target.value))} />
       <div className="field-src">
         {f.note}
         {changed && <> · default {+(def * scale).toFixed(4)} {f.unit}</>}

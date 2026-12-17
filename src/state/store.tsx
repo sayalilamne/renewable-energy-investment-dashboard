@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { DEFAULT_INPUTS, runModel, SCENARIOS, applyOverride, type Inputs, type ModelResult } from '../engine';
 
 export type Role = 'developer' | 'investor' | 'lender' | 'assetManager';
-export type PageId = 'perspective' | 'executive' | 'assumptions' | 'methodology' | 'analysis' | 'sources';
+export type PageId = 'instructions' | 'perspective' | 'executive' | 'assumptions' | 'methodology' | 'analysis' | 'sources';
 export type AnalysisTab = 'technical' | 'revenue' | 'financials' | 'debt' | 'returns' | 'risk';
 
 interface Store {
@@ -13,7 +13,7 @@ interface Store {
   setScenarioId: (id: string) => void;
   scenarioInputs: Inputs; // inputs with the selected scenario applied
   result: ModelResult; // model for the selected scenario
-  role: Role | null;
+  role: Role;
   setRole: (r: Role) => void;
   page: PageId;
   tab: AnalysisTab;
@@ -26,9 +26,9 @@ const KEY = 're-dashboard-v1';
 
 function readHash(): { page: PageId; tab: AnalysisTab } {
   const [p, t] = window.location.hash.replace(/^#\/?/, '').split('/');
-  const pages: PageId[] = ['perspective', 'executive', 'assumptions', 'methodology', 'analysis', 'sources'];
+  const pages: PageId[] = ['instructions', 'perspective', 'executive', 'assumptions', 'methodology', 'analysis', 'sources'];
   const tabs: AnalysisTab[] = ['technical', 'revenue', 'financials', 'debt', 'returns', 'risk'];
-  return { page: pages.includes(p as PageId) ? (p as PageId) : 'perspective', tab: tabs.includes(t as AnalysisTab) ? (t as AnalysisTab) : 'technical' };
+  return { page: pages.includes(p as PageId) ? (p as PageId) : 'instructions', tab: tabs.includes(t as AnalysisTab) ? (t as AnalysisTab) : 'technical' };
 }
 
 /** Merge saved inputs over defaults so new fields added later still get defaults. */
@@ -48,7 +48,7 @@ export function ModelProvider({ children }: { children: ReactNode }) {
     }
   })();
   const [inputs, setRaw] = useState<Inputs>(() => merge(DEFAULT_INPUTS, saved?.inputs));
-  const [role, setRoleState] = useState<Role | null>(saved?.role ?? null);
+  const [role, setRoleState] = useState<Role>(saved?.role ?? 'investor');
   const [scenarioId, setScenarioId] = useState<string>('base');
   const [{ page, tab }, setNav] = useState(readHash);
 
@@ -87,7 +87,7 @@ export function ModelProvider({ children }: { children: ReactNode }) {
     tab,
     go: (p, t) => {
       window.location.hash = `/${p}${p === 'analysis' ? `/${t ?? tab}` : ''}`;
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'instant' });
     },
     edited,
   };

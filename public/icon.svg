@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Solar panel under a dollar coin sun, with a rising arrow">
+  <!-- Icon set rules, for reuse: 128 grid, solid black subject, white cut-outs 3.5 wide, 6 wide round strokes. -->
+  <g fill="none" stroke="#111" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M36 4v4M12 14l3 3M5 38h4M60 14l-3 3"/>
+    <path d="M66 58l15-17 12 10 25-32M103 17h16v16"/>
+    <path d="M64 110v11M42 122h44"/>
+  </g>
+  <circle cx="36" cy="38" r="21" fill="#111"/>
+  <path d="M43.500 31.500c-1.200-3-4-4.300-7.500-4.300-4.300 0-7.300 2-7.300 5.300 0 7.300 15 3.600 15 11 0 3.400-3.200 5.500-7.700 5.500-4 0-6.800-1.600-8-4.800M36 23v30" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/>
+  <path d="M28 70h72a5 5 0 0 1 4.700 3.300l12.500 32a5 5 0 0 1-4.700 6.700h-97a5 5 0 0 1-4.700-6.700l12.500-32A5 5 0 0 1 28 70z" fill="#111"/>
+  <path d="M9 90.500h110M50.500 69l-6 44M77.500 69l6 44" fill="none" stroke="#fff" stroke-width="3.500"/>
+</svg>

@@ -1,10 +1,10 @@
 /** Short definitions used in tooltips across the dashboard. */
 export const G = {
   irrEquity: 'Equity IRR: the annual return on the sponsor\'s cash, after debt service and tax. Compared with the hurdle rate to decide win or loss.',
-  irrProject: 'Project IRR: the after-tax return of the whole project before any debt (unlevered). If it is below the cost of debt, borrowing lowers the equity return.',
+  irrProject: 'Project IRR: the after-tax return of the whole project before any debt (unlevered). If it is below the after-tax cost of debt, borrowing lowers the equity return.',
   npv: 'NPV: today\'s value of all future equity cash flows, discounted at the hurdle rate. Positive means the deal beats the hurdle.',
   npvToEquity: 'NPV as a share of the present value of equity invested. +10% means the deal creates 10 cents of value per dollar invested; −10% means it destroys 10 cents.',
-  moic: 'Equity multiple (MOIC): total cash returned to equity divided by cash invested. Ignores timing.',
+  moic: 'Equity multiple (MOIC): total cash returned to equity divided by all cash paid in, including later reserve top-ups. Ignores timing.',
   payback: 'Payback: the operating year in which cumulative equity cash flow turns positive.',
   dscr: 'DSCR: cash flow available for debt service divided by debt service in the period. Lenders size debt so DSCR meets a target (1.30x when contracted).',
   minDscr: 'Minimum DSCR over the loan life. Below 1.10x would trap distributions (lock-up); below 1.00x the project cannot pay its debt.',
@@ -18,12 +18,12 @@ export const G = {
   ppa: 'PPA: a long-term contract to sell power at a fixed price. Removes price risk for its term.',
   merchant: 'Merchant revenue: power sold at the wholesale market price, after the PPA ends. Solar captures less than the average price because many plants generate at once (capture factor).',
   p50: 'P50 / P90 / P99: annual energy that is exceeded with 50% / 90% / 99% probability. Lenders often size debt on P90 or P99.',
-  itc: 'ITC: the federal Investment Tax Credit (section 48E), 30% of eligible cost if the project meets 2025 OBBBA deadlines. Sold for cash via transfer here.',
+  itc: 'ITC: the federal Investment Tax Credit (section 48E), 30% of eligible cost if the project meets the 2025 OBBBA deadlines and the prevailing wage and apprenticeship rules. Sold for cash via transfer here.',
   lcoe: 'LCOE: the constant price per MWh that would recover all lifetime costs at the discount rate (pre-tax, pre-incentive here).',
   breakeven: 'Break-even PPA: the contract price at which the equity IRR exactly equals the hurdle.',
   hurdle: 'Hurdle rate: the minimum after-tax equity return the investor requires (9% here).',
   capacityFactor: 'Capacity factor: actual energy as a share of what the plant would make running at full AC capacity all year.',
   degradation: 'Degradation: the yearly loss of module output, compounding over the life of the plant.',
   dsra: 'DSRA: a debt service reserve account holding six months of debt service, funded at COD.',
-  leverage: 'Negative leverage: when debt costs more than the project earns, adding debt lowers the equity return.',
+  leverage: 'Negative leverage: when debt costs more than the project earns, both after tax, adding debt lowers the equity return.',
 };

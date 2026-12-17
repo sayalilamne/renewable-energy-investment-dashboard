@@ -12,9 +12,9 @@ export function Info({ text }: { text: string }) {
   );
 }
 
-export function Kpi({ label, value, unit, note, tip, tone, accent }: { label: string; value: string; unit?: string; note?: ReactNode; tip?: string; tone?: 'pos' | 'neg'; accent?: boolean }) {
+export function Kpi({ label, value, unit, note, tip, tone }: { label: string; value: string; unit?: string; note?: ReactNode; tip?: string; tone?: 'pos' | 'neg' }) {
   return (
-    <div className={`kpi ${accent ? 'accent' : ''}`}>
+    <div className="kpi">
       <div className="kpi-label">
         {label}
         {tip && <Info text={tip} />}
@@ -40,16 +40,13 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
   );
 }
 
-export function Card({ title, sub, icon, right, children, className = '' }: { title: ReactNode; sub?: ReactNode; icon?: ReactNode; right?: ReactNode; children: ReactNode; className?: string }) {
+export function Card({ title, sub, right, children, className = '' }: { title: ReactNode; sub?: ReactNode; right?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={`card ${className}`}>
       <div className="card-head">
         <div>
-          <div className="card-title">
-            {icon}
-            {title}
-          </div>
-          {sub && <div className="card-sub">{sub}</div>}
+          <h3>{title}</h3>
+          {sub && <p className="card-sub">{sub}</p>}
         </div>
         {right}
       </div>
@@ -58,14 +55,11 @@ export function Card({ title, sub, icon, right, children, className = '' }: { ti
   );
 }
 
-export function PageHead({ eyebrow, icon, title, sub, right }: { eyebrow: string; icon?: ReactNode; title: string; sub: string; right?: ReactNode }) {
+export function PageHead({ eyebrow, title, sub, right }: { eyebrow: string; title: string; sub: string; right?: ReactNode }) {
   return (
     <header className="page-head">
       <div>
-        <div className="eyebrow">
-          {icon}
-          {eyebrow}
-        </div>
+        <p className="eyebrow">{eyebrow}</p>
         <h1 className="page-title">{title}</h1>
         <p className="page-sub">{sub}</p>
       </div>
