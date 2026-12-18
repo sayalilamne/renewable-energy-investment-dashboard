@@ -54,7 +54,7 @@ export function ControlBar() {
               <h3 style={{ marginBottom: 10 }}>Model integrity checks</h3>
               {result.checks.map((c) => (
                 <div className="check-row" key={c.id}>
-                  {c.passed ? <Check size={14} /> : <X size={14} color="#c8452f" />}
+                  {c.passed ? <Check size={14} /> : <X size={14} color="#b8452f" />}
                   <div>
                     <b>{c.label}</b>
                     <div className="muted">{c.detail}</div>

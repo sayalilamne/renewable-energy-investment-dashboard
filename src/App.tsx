@@ -8,11 +8,15 @@ import Assumptions from './pages/Assumptions';
 import Methodology from './pages/Methodology';
 import Analysis from './pages/Analysis';
 import Sources from './pages/Sources';
+import { useSectionMotion } from './lib/motion';
 
 export default function App() {
   const { page, result } = useStore();
   const Page = { instructions: Instructions, perspective: Perspective, executive: Executive, assumptions: Assumptions, methodology: Methodology, analysis: Analysis, sources: Sources }[page];
   const full = page !== 'instructions';
+  useSectionMotion(page);
+  // Pages that report results set their running text in Inter, as in the PPA engine
+  const results = page === 'executive' || page === 'analysis' || page === 'assumptions';
   return (
     <div className={full ? 'full' : ''}>
       <div className="lift" inert={full}>
@@ -29,7 +33,7 @@ export default function App() {
       </div>
       <Stepper />
       {full && page !== 'perspective' && <ControlBar />}
-      <main className="page wrap" key={page}>
+      <main className={`page wrap ${results ? 'results' : ''}`} key={page}>
         <Page />
         {full && <PageNav />}
       </main>

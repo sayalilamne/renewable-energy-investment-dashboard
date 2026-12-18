@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useStore } from '../state/store';
 import { ROLES } from '../data/roles';
 import { G } from '../data/glossary';
-import { Card, Info, Kpi, PageHead } from '../components/ui';
+import { Card, Hi, Info, Kpi, PageHead } from '../components/ui';
 import { barStyle, C, catAxis, Chart, lineStyle, refLine, valueAxis } from '../components/Chart';
 import { gwh, mult, pct, pp, signedPct, usdM } from '../lib/format';
 import { aggregate } from '../lib/annual';
@@ -64,14 +64,14 @@ export default function Executive() {
         sub={`${roleDef.title} view: ${roleDef.question}`}
       />
 
-      <section className={`verdict ${win ? 'win' : 'loss'}`} aria-live="polite">
+      <section className={`card verdict ${win ? 'win' : 'loss'}`} aria-live="polite">
         <div>
           <div className="verdict-word">{win ? 'Investor wins' : 'Investor loses'}</div>
           <div className="verdict-text">
-            Equity IRR {pct(m.equityIrr)} vs {pct(i.valuation.equityHurdle, 0)} hurdle
+            Equity IRR <span className="hi">{pct(m.equityIrr)}</span> vs {pct(i.valuation.equityHurdle, 0)} hurdle
           </div>
           <div className="verdict-sub">
-            {win ? 'The equity earns more than the required return.' : `To win, the PPA needs to reach $${m.breakevenPpa?.toFixed(1) ?? 'n/a'}/MWh, or see the levers below.`}
+            <Hi text={win ? 'The equity earns more than the required return.' : `To win, the PPA needs to reach $${m.breakevenPpa?.toFixed(1) ?? 'n/a'}/MWh, or see the levers below.`} />
           </div>
         </div>
         <div className="metric">
@@ -100,7 +100,7 @@ export default function Executive() {
           {levers.map((l) => (
             <div className="lever" key={l.id}>
               <div className="lever-name">{l.label}</div>
-              <div className="lever-desc">{l.description}</div>
+              <div className="lever-desc"><Hi text={l.description} /></div>
               <div className={`lever-val ${l.value ? '' : (l.equityIrr ?? -1) >= i.valuation.equityHurdle ? 'pos' : 'neg'}`}>{l.value || `IRR ${pct(l.equityIrr)}`}</div>
             </div>
           ))}
@@ -130,7 +130,7 @@ export default function Executive() {
               ],
             }}
           />
-          <div className="legend-note">Violet clears the hurdle, terracotta misses it. Scenario definitions are on the Risk & scenarios tab.</div>
+          <div className="legend-note">Blue clears the hurdle, red misses it. Scenario definitions are on the Risk & scenarios tab.</div>
         </Card>
       </div>
 
@@ -181,7 +181,7 @@ export default function Executive() {
           {flags.map((f, n) => (
             <div className="flag" key={n}>
               <span className={`tag ${f.level}`}>{f.level === 'bad' ? 'Loss' : f.level === 'warn' ? 'Caution' : 'OK'}</span>
-              <span>{f.text}</span>
+              <span><Hi text={f.text} /></span>
             </div>
           ))}
         </Card>

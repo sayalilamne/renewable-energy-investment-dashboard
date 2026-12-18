@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { Info as InfoIcon } from 'lucide-react';
 
-export function Info({ text }: { text: string }) {
+export function Info({ text, title = false }: { text: string; title?: boolean }) {
   return (
-    <span className="info" tabIndex={0} aria-label={text}>
-      <InfoIcon size={13} />
+    <span className={`info ${title ? 'title-info' : ''}`} tabIndex={0} aria-label={text}>
+      <InfoIcon size={title ? 22 : 13} strokeWidth={title ? 1.6 : 2} />
       <span className="tip" role="tooltip">
         {text}
       </span>
@@ -55,15 +55,25 @@ export function Card({ title, sub, right, children, className = '' }: { title: R
   );
 }
 
+/** Page title; the description sits in the info button beside it and shows on hover or focus. */
 export function PageHead({ eyebrow, title, sub, right }: { eyebrow: string; title: string; sub: string; right?: ReactNode }) {
   return (
     <header className="page-head">
       <div>
         <p className="eyebrow">{eyebrow}</p>
-        <h1 className="page-title">{title}</h1>
-        <p className="page-sub">{sub}</p>
+        <h1 className="page-title">
+          {title}
+          <Info text={sub} title />
+        </h1>
       </div>
       {right}
     </header>
   );
+}
+
+/** Colors the numbers in a sentence (money, percentages, multiples, energy) with the accent. */
+const NUM = /([−+-]?\$\d[\d,]*(?:\.\d+)?(?:\s?[MBk]\b)?(?:\/MWh)?|[−+-]?\d[\d,]*(?:\.\d+)?\s?(?:%|pp\b|x\b|MW(?:ac|dc|h)?\b|GWh|TWh))/g;
+export function Hi({ text }: { text: string }) {
+  const parts = text.split(NUM);
+  return <>{parts.map((p, n) => (n % 2 ? <span className="hi" key={n}>{p}</span> : p))}</>;
 }

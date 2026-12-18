@@ -66,8 +66,8 @@ function Technical({ r, i }: P) {
             yAxis: valueAxis((v) => `${v / 1000}`),
             series: [
               { name: 'P50', data: p50, ...lineStyle(C.violet) },
-              { name: 'P75', data: at(0.6745), ...lineStyle(C.orange) },
-              { name: 'P90', data: at(1.2816), ...lineStyle(C.plum) },
+              { name: 'P75', data: at(0.6745), ...lineStyle(C.sky) },
+              { name: 'P90', data: at(1.2816), ...lineStyle(C.bad) },
               { name: 'P99', data: at(2.3263), ...lineStyle(C.pink) },
             ],
           }} />
@@ -132,7 +132,7 @@ function Revenue({ r, i, g }: P) {
             yAxis: valueAxis((v) => `$${v}`),
             series: [
               { name: 'PPA price', data: ppaPx.map((p) => (p.contractedMWh > 0 ? p.ppaPrice : null)), ...lineStyle(C.violet) },
-              { name: 'Merchant, realised', data: ppaPx.map((p) => p.merchantPrice), ...lineStyle(C.orange) },
+              { name: 'Merchant, realised', data: ppaPx.map((p) => p.merchantPrice), ...lineStyle(C.bad) },
             ],
           }} />
         </Card>
@@ -387,14 +387,14 @@ function Risk({ r, i }: P) {
           }} />
           <div className="legend-note">Leverage inputs (tenor, DSCR, rates) can move the "wrong" way here: when the project earns less than debt costs after tax, more debt lowers equity returns (negative leverage).</div>
         </Card>
-        <Card title="Equity IRR heatmap: PPA price × CAPEX" sub={`Violet cells clear the ${pct(i.valuation.equityHurdle, 0)} hurdle; terracotta cells miss it. Current case is the center column, $${i.revenue.ppaPrice.toFixed(0)} row`}>
+        <Card title="Equity IRR heatmap: PPA price × CAPEX" sub={`Blue cells clear the ${pct(i.valuation.equityHurdle, 0)} hurdle; red cells miss it. Current case is the center column, $${i.revenue.ppaPrice.toFixed(0)} row`}>
           <Chart className="chart tall" label="Equity IRR heatmap by PPA price and CAPEX" option={{
             tooltip: { trigger: 'item', formatter: (p: any) => `PPA $${(i.revenue.ppaPrice * (1 + ppaSteps[p.value[1]])).toFixed(0)}/MWh, CAPEX ${capexSteps[p.value[0]] >= 0 ? '+' : ''}${capexSteps[p.value[0]] * 100}%<br/>Equity IRR ${p.value[2]}%` },
             grid: { left: 8, right: 16, top: 8, bottom: 56, containLabel: true },
             xAxis: { type: 'category', data: capexSteps.map((c) => `${c > 0 ? '+' : ''}${c * 100}%`), name: 'CAPEX change', nameLocation: 'middle', nameGap: 26, axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: C.ink3 } },
             yAxis: { type: 'category', data: ppaSteps.map((p) => `$${(i.revenue.ppaPrice * (1 + p)).toFixed(0)}`), name: 'PPA $/MWh', axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: C.ink3 } },
             visualMap: { type: 'piecewise', orient: 'horizontal', left: 'center', bottom: 0, itemWidth: 12, itemHeight: 10, textStyle: { color: C.ink3, fontSize: 11 },
-              pieces: [{ lt: hurdle - 4, color: '#e58f7f', label: `< ${hurdle - 4}%` }, { gte: hurdle - 4, lt: hurdle, color: '#f6d3cb', label: `${hurdle - 4}-${hurdle}%` }, { gte: hurdle, lt: hurdle + 3, color: '#ded5ea', label: `${hurdle}-${hurdle + 3}%` }, { gte: hurdle + 3, color: '#b3a1d0', label: `> ${hurdle + 3}%` }] },
+              pieces: [{ lt: hurdle - 4, color: '#d6604d', label: `< ${hurdle - 4}%` }, { gte: hurdle - 4, lt: hurdle, color: '#fddbc7', label: `${hurdle - 4}-${hurdle}%` }, { gte: hurdle, lt: hurdle + 3, color: '#d1e5f0', label: `${hurdle}-${hurdle + 3}%` }, { gte: hurdle + 3, color: '#92c5de', label: `> ${hurdle + 3}%` }] },
             series: [{ type: 'heatmap', data: heatData, itemStyle: { borderColor: '#fff', borderWidth: 2 }, label: { show: true, formatter: (p: any) => `${p.value[2]}%`, color: C.ink, fontSize: 11 } }],
           }} />
           <div className="legend-note">Range shown: {Math.min(...vals).toFixed(1)}% to {Math.max(...vals).toFixed(1)}%.</div>

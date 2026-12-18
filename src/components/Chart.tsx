@@ -2,13 +2,15 @@ import { useEffect, useRef } from 'react';
 import * as echarts from 'echarts';
 import type { EChartsOption } from 'echarts';
 
+/** Red-to-blue palette shared with the PPA risk engine (ColorBrewer RdBu plus the coral accent). */
 export const C = {
-  violet: '#8a70b5', // contracted revenue, debt, project cash flow
-  orange: '#c9781a', // merchant revenue
-  plum: '#5a3d92', // equity and valuation
-  pink: '#d66a8c', // tax credit, property tax
-  good: '#8a70b5', // clears the hurdle
-  bad: '#c8452f', // misses the hurdle
+  violet: '#2166ac', // strong blue: contracted revenue, debt, project cash flow
+  orange: '#f4a582', // peach: merchant (floating) revenue, land
+  plum: '#053061', // navy: equity, interest, valuation
+  pink: '#b2182b', // crimson: tax credit, property tax
+  sky: '#92c5de', // light blue: secondary series
+  good: '#2166ac', // clears the hurdle
+  bad: '#d6604d', // misses the hurdle
   ink: '#111111',
   ink2: '#333333',
   ink3: '#6b6b6b',
