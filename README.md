@@ -88,7 +88,7 @@ The model runs entirely in the browser, so there is no server and nothing a visi
 
 ```
 src/engine/      Financial model in TypeScript, with no user interface code
-src/pages/       The seven dashboard pages
+src/pages/       The eight dashboard pages
 src/components/  Navigation, charts and shared controls
 src/data/        Input descriptions, glossary and citations
 src/state/       Inputs, scenario and perspective

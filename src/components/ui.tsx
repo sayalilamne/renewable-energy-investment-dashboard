@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Info as InfoIcon } from 'lucide-react';
+import Icon from './Icons';
 
 export function Info({ text, title = false }: { text: string; title?: boolean }) {
   return (
@@ -12,10 +13,11 @@ export function Info({ text, title = false }: { text: string; title?: boolean })
   );
 }
 
-export function Kpi({ label, value, unit, note, tip, tone }: { label: string; value: string; unit?: string; note?: ReactNode; tip?: string; tone?: 'pos' | 'neg' }) {
+export function Kpi({ label, value, unit, note, tip, tone, icon }: { label: string; value: string; unit?: string; note?: ReactNode; tip?: string; tone?: 'pos' | 'neg'; icon?: string }) {
   return (
     <div className="kpi">
       <div className="kpi-label">
+        {icon && <Icon name={icon} />}
         {label}
         {tip && <Info text={tip} />}
       </div>

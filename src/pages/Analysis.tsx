@@ -3,6 +3,7 @@ import type { EChartsOption } from 'echarts';
 import { useStore } from '../state/store';
 import { TABS } from '../components/Shell';
 import { Card, Kpi, PageHead, Segmented } from '../components/ui';
+import Icon from '../components/Icons';
 import { barStyle, C, catAxis, Chart, lineStyle, refLine, valueAxis } from '../components/Chart';
 import { aggregate, type Granularity } from '../lib/annual';
 import { gwh, mult, num, pct, pp, usd, usdM } from '../lib/format';
@@ -27,6 +28,7 @@ export default function Analysis() {
       <div className="tabs" role="tablist">
         {TABS.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => go('analysis', t.id)}>
+            <Icon name={t.icon} />
             {t.label}
           </button>
         ))}
@@ -366,7 +368,9 @@ function Risk({ r, i }: P) {
   const ppaSteps = [-0.2, -0.1, 0, 0.1, 0.2, 0.3, 0.4];
   const capexSteps = [-0.2, -0.1, 0, 0.1, 0.2];
   const heat = useMemo(() => irrHeatmap(i, ppaSteps, capexSteps), [i]);
-  const scen = useMemo(() => runScenarios(i), [i]);
+  // Named scenarios start from the user's own assumptions, so the selected one is never applied twice.
+  const { inputs } = useStore();
+  const scen = useMemo(() => runScenarios(inputs), [inputs]);
   const rateSens = useMemo(() => [-0.01, -0.005, 0, 0.005, 0.01, 0.02].map((d) => ({ d, m: quickMetrics(applyOverride(i, (x) => { x.financing.rateShift += d; })) })), [i]);
   const hurdle = i.valuation.equityHurdle * 100;
   const heatData = heat.flatMap((row, a) => row.map((v, b) => [b, a, v === null ? null : +(v * 100).toFixed(1)]));

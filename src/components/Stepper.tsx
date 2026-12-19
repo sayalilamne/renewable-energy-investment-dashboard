@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useStore, type PageId } from '../state/store';
 
 export const STOPS: { id: PageId; label: string; short: string; tiny: string }[] = [
-  { id: 'instructions', label: 'Instructions (How to use)', short: 'Instructions', tiny: 'How to' },
+  { id: 'overview', label: 'Overview (Problem, target, & solution)', short: 'Overview', tiny: 'Overview' },
   { id: 'perspective', label: 'Perspective', short: 'Perspective', tiny: 'View' },
   { id: 'assumptions', label: 'Assumptions', short: 'Assumptions', tiny: 'Inputs' },
   { id: 'methodology', label: 'Methodology', short: 'Method', tiny: 'Method' },
   { id: 'analysis', label: 'Analysis', short: 'Analysis', tiny: 'Analysis' },
-  { id: 'executive', label: 'Executive summary', short: 'Summary', tiny: 'Summary' },
+  { id: 'executive', label: 'Executive summary', short: 'Summary', tiny: 'Verdict' },
+  { id: 'recommendation', label: 'Recommendation & delivery', short: 'Decision', tiny: 'Decide' },
   { id: 'sources', label: 'Sources and citations', short: 'Sources', tiny: 'Sources' },
 ];
 
@@ -74,7 +75,7 @@ export default function Stepper() {
           {w > 0 && STOPS.map((s, i) => (
             <button
               key={s.id}
-              style={{ left: at(i) }}
+              style={{ left: at(i), maxWidth: Math.floor(w / STOPS.length) - 6 }}
               aria-current={s.id === page ? 'page' : undefined}
               aria-label={s.label}
               onPointerEnter={(e) => e.pointerType !== 'touch' && setOver(i)}

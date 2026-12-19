@@ -5,13 +5,13 @@ import { SCENARIOS } from '../engine';
 import { ROLES } from '../data/roles';
 import { STOPS } from './Stepper';
 
-export const TABS: { id: AnalysisTab; label: string }[] = [
-  { id: 'technical', label: 'Technical' },
-  { id: 'revenue', label: 'Revenue & PPA' },
-  { id: 'financials', label: 'Financials' },
-  { id: 'debt', label: 'Debt & DSCR' },
-  { id: 'returns', label: 'Returns' },
-  { id: 'risk', label: 'Risk & scenarios' },
+export const TABS: { id: AnalysisTab; label: string; icon: string }[] = [
+  { id: 'technical', label: 'Technical', icon: 'sun' },
+  { id: 'revenue', label: 'Revenue & PPA', icon: 'revenue' },
+  { id: 'financials', label: 'Financials', icon: 'summary' },
+  { id: 'debt', label: 'Debt & DSCR', icon: 'bank' },
+  { id: 'returns', label: 'Returns', icon: 'growth' },
+  { id: 'risk', label: 'Risk & scenarios', icon: 'risk' },
 ];
 
 /** Scenario, chosen perspective and model checks. Sits under the section line on every page but the first. */

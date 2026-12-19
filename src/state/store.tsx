@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { DEFAULT_INPUTS, runModel, SCENARIOS, applyOverride, type Inputs, type ModelResult } from '../engine';
 
 export type Role = 'developer' | 'investor' | 'lender' | 'assetManager';
-export type PageId = 'instructions' | 'perspective' | 'executive' | 'assumptions' | 'methodology' | 'analysis' | 'sources';
+export type PageId = 'overview' | 'perspective' | 'executive' | 'assumptions' | 'methodology' | 'analysis' | 'recommendation' | 'sources';
 export type AnalysisTab = 'technical' | 'revenue' | 'financials' | 'debt' | 'returns' | 'risk';
 
 interface Store {
@@ -26,9 +26,10 @@ const KEY = 're-dashboard-v1';
 
 function readHash(): { page: PageId; tab: AnalysisTab } {
   const [p, t] = window.location.hash.replace(/^#\/?/, '').split('/');
-  const pages: PageId[] = ['instructions', 'perspective', 'executive', 'assumptions', 'methodology', 'analysis', 'sources'];
+  const pages: PageId[] = ['overview', 'perspective', 'executive', 'assumptions', 'methodology', 'analysis', 'recommendation', 'sources'];
+  if (p === 'instructions') return { page: 'overview', tab: 'technical' }; // old links
   const tabs: AnalysisTab[] = ['technical', 'revenue', 'financials', 'debt', 'returns', 'risk'];
-  return { page: pages.includes(p as PageId) ? (p as PageId) : 'instructions', tab: tabs.includes(t as AnalysisTab) ? (t as AnalysisTab) : 'technical' };
+  return { page: pages.includes(p as PageId) ? (p as PageId) : 'overview', tab: tabs.includes(t as AnalysisTab) ? (t as AnalysisTab) : 'technical' };
 }
 
 /** Merge saved inputs over defaults so new fields added later still get defaults. */
