@@ -1,6 +1,6 @@
 # Renewable Energy Investment Intelligence - Dashboard
 
-**Is a utility-scale solar project financially viable, and how should it be financed?**
+**100 MWac solar project · California · 30 years, quarter by quarter.** An investment screening tool for solar developers and equity investors to test whether a utility-scale project pays its investor, how to finance it, and what it would take to clear the hurdle.
 
 [![Cover image showing the executive summary of the dashboard](docs/images/cover.png)](https://sayalilamne.com/renewable-energy-investment-dashboard/)
 
@@ -26,7 +26,7 @@ The dashboard supports three decisions:
 
 ## 2. Use case
 
-Choose a perspective and the dashboard puts that person's numbers first.
+Built for two main users: **solar developers**, who need to know what power price and build cost make a project work, and **equity investors**, who need to know whether it earns their target return. Lenders and asset managers can use it too. Choose a perspective and the dashboard puts that person's numbers first.
 
 | Who | Question they bring | Numbers shown first |
 |---|---|---|
@@ -127,6 +127,10 @@ The base case uses the sourced inputs above, for a plant that starts operating i
 
 **What the model shows:** a project can satisfy its lender and still be a poor investment. Debt is sized to fit the cash flow, so the lender is protected and the investor absorbs the shortfall.
 
+**The recommendation:** do not take the base case to financial close; re-price first. The Recommendation & delivery page turns the result into a one-page decision memo: the decision, five options with their effect in the model, the recommendation, what to watch, and who owns each lever, how long it takes and what it depends on. Its figures rerun with every input; the delivery times are indicative judgements, not model outputs.
+
+![Decision memo: the problem, goals, five options with their effect on equity IRR, and the recommendation to re-price before financial close](docs/images/recommendation.png)
+
 ![Chart ranking which inputs move equity IRR the most, led by build cost and PPA price](docs/images/sensitivity.png)
 
 ## 7. Validation
@@ -157,10 +161,12 @@ A review of the engine in December 2026 corrected several points, including how 
 
 A two-minute tour:
 
-1. Open **Executive summary** for the verdict and what it would take to reach the target.
-2. Open **Assumptions** and drag the PPA price above $76.50. The result turns from a loss to a win.
-3. Switch the **Scenario** menu to "Best, post-2027", then "No tax credit".
-4. Open **Analysis → Risk & scenarios** to see which inputs matter most.
+1. Start on **Overview** for the problem, the target and the solution in three cards.
+2. Open **Executive summary** for the verdict and what it would take to reach the target.
+3. Open **Assumptions** and drag the PPA price above $76.50. The result turns from a loss to a win.
+4. Switch the **Scenario** menu to "Best, post-2027", then "No tax credit".
+5. Open **Analysis → Risk & scenarios** to see which inputs matter most.
+6. Finish on **Recommendation & delivery** for the decision memo and what implementing it would take.
 
 To run it on your computer (Node 22 recommended, 20.19 or later):
 
